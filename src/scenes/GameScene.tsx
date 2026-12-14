@@ -46,6 +46,7 @@ export function GameScene() {
 
   const playerRef = useRef<THREE.Group>(null);
   const vehicleRefs = useRef(new Map<number, THREE.Group>());
+  const propRefs = useRef(new Map<number, THREE.Group>());
   const pedRefs = useRef(new Map<number, THREE.Group>());
   const bagRefs = useRef(new Map<number, THREE.Group>());
   const beaconRefs = useRef(new Map<number, THREE.Mesh>());
@@ -103,12 +104,23 @@ export function GameScene() {
       playerRef.current.visible = p.inVehicle === null;
     }
 
-    // Sync vehicles
+    // Sync vehicles (including airborne jump height & nose pitch!)
     for (const v of world.vehicles) {
       const g = vehicleRefs.current.get(v.id);
       if (g) {
-        g.position.set(v.state.x, 0, v.state.z);
-        g.rotation.y = v.state.heading;
+        g.position.set(v.state.x, v.y, v.state.z);
+        g.rotation.order = 'YXZ';
+        g.rotation.set(v.pitch, v.state.heading, 0);
+      }
+    }
+
+    // Sync knockable palm trees & tropical hibiscus bushes
+    for (const prop of world.props) {
+      const g = propRefs.current.get(prop.id);
+      if (g) {
+        g.position.set(prop.x, 0, prop.z);
+        g.rotation.order = 'YXZ';
+        g.rotation.set(prop.tilt, prop.knocked ? prop.fallDir : prop.baseRotY, 0);
       }
     }
 
@@ -400,8 +412,23 @@ export function GameScene() {
         />
       ))}
 
-      {/* Static map objects */}
+      {/* Knockable palm trees & tropical bushes */}
+      {world.props.map((prop) => (
+        <AssetInstance
+          key={prop.id}
+          preset={presets[prop.presetId]}
+          position={[prop.x, 0, prop.z]}
+          rotationY={prop.baseRotY}
+          ref={(g) => {
+            if (g) propRefs.current.set(prop.id, g);
+            else propRefs.current.delete(prop.id);
+          }}
+        />
+      ))}
+
+      {/* Static map objects (houses, ramps, streetlights, barrels) */}
       {map.objects.map((o, i) => {
+        if (o.presetId === 'tree' || o.presetId === 'bush') return null;
         if (o.presetId === 'barrel') {
           const b = world.barrels.find((b) => Math.abs(b.x - o.position.x) < 0.01 && Math.abs(b.z - o.position.z) < 0.01);
           if (b && !b.alive) return null;

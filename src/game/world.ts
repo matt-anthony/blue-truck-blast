@@ -19,9 +19,36 @@ export interface WorldVehicle {
   id: number;
   presetId: string;
   state: VehicleState;
+  y: number;
+  vy: number;
+  pitch: number;
+  knockVx: number;
+  knockVz: number;
+  angVel: number;
+  stuntReady: boolean;
   health: number;
   alive: boolean;
   traffic: boolean;
+}
+
+export interface KnockableProp {
+  id: number;
+  presetId: 'tree' | 'bush';
+  x: number;
+  z: number;
+  baseRotY: number;
+  knocked: boolean;
+  fallDir: number;
+  tilt: number;
+  tiltVel: number;
+  slideVx: number;
+  slideVz: number;
+}
+
+export interface RampObj {
+  x: number;
+  z: number;
+  rotY: number;
 }
 
 export interface Ped {
@@ -42,6 +69,7 @@ export interface GroceryBag {
   vy: number;
   vz: number;
   rotY: number;
+  bounces: number;
   active: boolean;
 }
 
@@ -127,6 +155,8 @@ export class World {
   targets: DeliveryTarget[] = [];
   effects: GroundEffect[] = [];
   messes: GroceryMess[] = [];
+  props: KnockableProp[] = [];
+  ramps: RampObj[] = [];
   events: ScoreEvent[] = [];
   barrels: Barrel[] = [];
   pickups: Pickup[] = [];
@@ -188,11 +218,32 @@ export class World {
     return Math.min(8, 1 + Math.floor(this.streak / 2));
   }
 
-  /** Seamlessly updates the collision grid & delivery pool when the neighborhood expands. */
+  /** Seamlessly updates the collision grid, delivery pool, and new props when the neighborhood expands. */
   updateMap(newMap: MapData) {
+    const prevCount = this.map.objects.length;
     this.map = newMap;
     this.grid = new CollisionGrid(newMap, this.tileTypes);
     this.buildCandidateDeliverySpots();
+    for (let i = prevCount; i < newMap.objects.length; i++) {
+      const o = newMap.objects[i];
+      if (o.presetId === 'tree' || o.presetId === 'bush') {
+        this.props.push({
+          id: this.nextId++,
+          presetId: o.presetId,
+          x: o.position.x,
+          z: o.position.z,
+          baseRotY: o.rotationY,
+          knocked: false,
+          fallDir: 0,
+          tilt: 0,
+          tiltVel: 0,
+          slideVx: 0,
+          slideVz: 0,
+        });
+      } else if (o.presetId === 'ramp') {
+        this.ramps.push({ x: o.position.x, z: o.position.z, rotY: o.rotationY });
+      }
+    }
     this.pushEvent('NEW NEIGHBORHOOD EXPANDED!', '#22e6ff', 0);
   }
 
@@ -261,6 +312,8 @@ export class World {
     this.targets = [];
     this.effects = [];
     this.messes = [];
+    this.props = [];
+    this.ramps = [];
     this.events = [];
     this.barrels = [];
     this.pickups = [];
@@ -272,6 +325,13 @@ export class World {
         id,
         presetId: v.presetId,
         state: { x: v.position.x, z: v.position.z, heading: v.rotationY, speed: 0, lateral: 0 },
+        y: 0,
+        vy: 0,
+        pitch: 0,
+        knockVx: 0,
+        knockVz: 0,
+        angVel: 0,
+        stuntReady: false,
         health: 100,
         alive: true,
         traffic: v.traffic ?? false,
@@ -313,6 +373,22 @@ export class World {
     for (const o of this.map.objects) {
       if (o.presetId === 'barrel') {
         this.barrels.push({ id: this.nextId++, x: o.position.x, z: o.position.z, alive: true, explodeTimer: -1 });
+      } else if (o.presetId === 'tree' || o.presetId === 'bush') {
+        this.props.push({
+          id: this.nextId++,
+          presetId: o.presetId,
+          x: o.position.x,
+          z: o.position.z,
+          baseRotY: o.rotationY,
+          knocked: false,
+          fallDir: 0,
+          tilt: 0,
+          tiltVel: 0,
+          slideVx: 0,
+          slideVz: 0,
+        });
+      } else if (o.presetId === 'ramp') {
+        this.ramps.push({ x: o.position.x, z: o.position.z, rotY: o.rotationY });
       } else if (this.weaponConfigs[o.presetId]) {
         this.pickups.push({ id: this.nextId++, x: o.position.x, z: o.position.z, weaponId: o.presetId, taken: false });
       }
@@ -427,6 +503,8 @@ export class World {
     else if (input.tossRight) this.tossGrocery(-1);
 
     this.stepTraffic(dt);
+    this.stepVehicleImpulses(dt);
+    this.stepKnockableProps(dt);
     this.stepPeds(dt);
     this.stepBags(dt);
     this.stepCurbsideDeliveries(dt);
@@ -467,6 +545,7 @@ export class World {
         vy: TOSS_UP_SPEED,
         vz: (dz / dist) * speed,
         rotY: p.heading,
+        bounces: 0,
         active: true,
       });
       this.bagsThrown += 1;
@@ -505,6 +584,7 @@ export class World {
       vy: TOSS_UP_SPEED,
       vz,
       rotY: h,
+      bounces: 0,
       active: true,
     });
     this.bagsThrown += 1;
@@ -553,20 +633,32 @@ export class World {
   private stepBags(dt: number) {
     for (const bag of this.bags) {
       if (!bag.active) continue;
+      const prevX = bag.x;
+      const prevZ = bag.z;
       bag.x += bag.vx * dt;
       bag.z += bag.vz * dt;
       bag.y += bag.vy * dt;
       bag.vy -= GRAVITY * dt;
-      bag.rotY += 9 * dt;
+      bag.rotY += (9 + bag.bounces * 4) * dt;
 
       if (this.grid.isSolidAt(bag.x, bag.z)) {
         const hit = this.findHitTarget(bag.x, bag.z);
         if (hit) {
           this.completeTarget(hit.target, hit.dist <= BULLSEYE_RADIUS ? 'bullseye' : 'good');
+          bag.active = false;
+        } else if (bag.bounces < 2) {
+          // Ricochet off house wall and tumble away!
+          bag.x = prevX;
+          bag.z = prevZ;
+          bag.vx *= -0.52;
+          bag.vz *= -0.52;
+          bag.vy = Math.max(2.2, bag.vy * 0.5);
+          bag.bounces += 1;
+          sfx.toss();
         } else {
-          this.onBagMiss(bag.x, bag.z);
+          this.onBagMiss(prevX, prevZ);
+          bag.active = false;
         }
-        bag.active = false;
         continue;
       }
 
@@ -574,10 +666,19 @@ export class World {
         const hit = this.findHitTarget(bag.x, bag.z);
         if (hit) {
           this.completeTarget(hit.target, hit.dist <= BULLSEYE_RADIUS ? 'bullseye' : 'good');
+          bag.active = false;
+        } else if (bag.bounces < 2) {
+          // Bounce & tumble across the pavement before splattering!
+          bag.y = 0.22;
+          bag.vy = Math.max(2.8, Math.abs(bag.vy) * 0.48);
+          bag.vx *= 0.64;
+          bag.vz *= 0.64;
+          bag.bounces += 1;
+          this.spawnEffect(bag.x, bag.z, '#ffad73', 0.75, 0.28);
         } else {
           this.onBagMiss(bag.x, bag.z);
+          bag.active = false;
         }
-        bag.active = false;
       }
     }
     this.bags = this.bags.filter((b) => b.active);
@@ -730,13 +831,48 @@ export class World {
     const absSpeed = Math.abs(v.state.speed);
     if (absSpeed > this.topSpeed) this.topSpeed = absSpeed;
 
+    // Check Stunt Jump Ramps!
+    if (v.y <= 0.12 && absSpeed > 9.5) {
+      for (const ramp of this.ramps) {
+        if (this.dist2(v.state.x, v.state.z, ramp.x, ramp.z) < 2.6 * 2.6) {
+          v.vy = Math.min(13.5, 6.2 + absSpeed * 0.28);
+          v.y = 0.2;
+          v.stuntReady = true;
+          sfx.toss();
+          break;
+        }
+      }
+    }
+
+    // Airborne jump arc & landing bonus
+    if (v.y > 0 || v.vy > 0) {
+      v.y += v.vy * dt;
+      v.vy -= 26 * dt;
+      v.pitch = Math.max(-0.35, Math.min(0.42, -v.vy * 0.038));
+      if (v.y <= 0) {
+        v.y = 0;
+        v.vy = 0;
+        v.pitch = 0;
+        this.cameraShake = Math.max(this.cameraShake, 0.22);
+        if (v.stuntReady) {
+          v.stuntReady = false;
+          this.score += 100;
+          this.pushEvent('STUNT AIR! +100', '#22e6ff', 0);
+          this.spawnEffect(v.state.x, v.state.z, '#22e6ff', 2.8, 0.55);
+          sfx.delivery(this.streak);
+        }
+      }
+    } else {
+      v.pitch = 0;
+    }
+
     // Update live diesel truck engine, turbo spool & tire screech sound!
     const speedNorm = absSpeed / Math.max(1, baseCfg.maxSpeed);
-    const slipNorm = Math.abs(v.state.lateral) / 10;
+    const slipNorm = v.y > 0.2 ? 0 : Math.abs(v.state.lateral) / 10;
     sfx.updateDriving(speedNorm, throttle !== 0, boosting, slipNorm, true);
 
     // Pneumatic delivery truck air-brake hiss when braking hard from cruising speed
-    if (prevSpeed > 13 && (input.handbrake || (throttle <= 0 && Math.abs(v.state.speed) < prevSpeed - 0.55))) {
+    if (v.y <= 0.1 && prevSpeed > 13 && (input.handbrake || (throttle <= 0 && Math.abs(v.state.speed) < prevSpeed - 0.55))) {
       sfx.airBrake();
     }
 
@@ -745,21 +881,33 @@ export class World {
       this.onCargoBump();
     }
 
-    // Collide with AI traffic cars
-    for (const other of this.vehicles) {
-      if (!other.alive || other.id === v.id) continue;
-      const d2 = this.dist2(v.state.x, v.state.z, other.state.x, other.state.z);
-      if (d2 < 3.0 * 3.0) {
-        const dist = Math.max(0.1, Math.sqrt(d2));
-        const nx = (v.state.x - other.state.x) / dist;
-        const nz = (v.state.z - other.state.z) / dist;
-        const push = (3.0 - dist) * 0.6;
-        v.state.x += nx * push;
-        v.state.z += nz * push;
-        other.state.x -= nx * push * 0.6;
-        other.state.z -= nz * push * 0.6;
-        v.state.speed *= 0.55;
-        if (prevSpeed > 10) this.onCargoBump();
+    // Real momentum-transfer car-to-car collisions (skip if jumping OVER the car!)
+    if (v.y < 1.55) {
+      for (const other of this.vehicles) {
+        if (!other.alive || other.id === v.id) continue;
+        const d2 = this.dist2(v.state.x, v.state.z, other.state.x, other.state.z);
+        if (d2 < 3.1 * 3.1) {
+          const dist = Math.max(0.1, Math.sqrt(d2));
+          const nx = (v.state.x - other.state.x) / dist;
+          const nz = (v.state.z - other.state.z) / dist;
+          const push = (3.1 - dist) * 0.65;
+          v.state.x += nx * push * 0.55;
+          v.state.z += nz * push * 0.55;
+          other.state.x -= nx * push * 0.85;
+          other.state.z -= nz * push * 0.85;
+
+          // Transfer real knockback velocity & spin to the hit car!
+          const impact = Math.max(6, prevSpeed * 0.88);
+          other.knockVx -= nx * impact;
+          other.knockVz -= nz * impact;
+          other.angVel = (Math.sin(v.state.heading) * nz - Math.cos(v.state.heading) * nx >= 0 ? 1 : -1) * Math.min(7, 2.5 + prevSpeed * 0.18);
+          other.state.speed *= 0.3;
+
+          v.state.speed *= 0.52;
+          this.spawnEffect((v.state.x + other.state.x) * 0.5, (v.state.z + other.state.z) * 0.5, '#ffd166', 1.7, 0.35);
+          if (prevSpeed > 9) this.onCargoBump();
+          else sfx.crash();
+        }
       }
     }
 
@@ -783,6 +931,76 @@ export class World {
     this.score = Math.max(0, this.score - 25);
     this.pushEvent('WATCH THE EGGS! -25', '#ffad73', 0);
     sfx.crash();
+  }
+
+  private stepVehicleImpulses(dt: number) {
+    const damp = Math.exp(-4.2 * dt);
+    for (const v of this.vehicles) {
+      if (!v.alive) continue;
+      if (Math.abs(v.knockVx) > 0.08 || Math.abs(v.knockVz) > 0.08) {
+        const tx = v.state.x + v.knockVx * dt;
+        const tz = v.state.z + v.knockVz * dt;
+        const [rx, rz] = this.grid.resolveCircle(tx, tz, 1.35, v.state.x, v.state.z);
+        v.state.x = rx;
+        v.state.z = rz;
+        v.knockVx *= damp;
+        v.knockVz *= damp;
+      } else {
+        v.knockVx = 0;
+        v.knockVz = 0;
+      }
+      if (Math.abs(v.angVel) > 0.04) {
+        v.state.heading += v.angVel * dt;
+        v.angVel *= damp;
+      } else {
+        v.angVel = 0;
+      }
+    }
+  }
+
+  private stepKnockableProps(dt: number) {
+    // Check moving vehicles knocking over palm trees and hibiscus bushes!
+    for (const prop of this.props) {
+      if (!prop.knocked) {
+        for (const v of this.vehicles) {
+          if (!v.alive || v.y > 1.5) continue;
+          const spd = Math.abs(v.state.speed) + Math.hypot(v.knockVx, v.knockVz);
+          if (spd < 2.0) continue;
+          const hitR = prop.presetId === 'tree' ? 1.85 : 1.7;
+          if (this.dist2(v.state.x, v.state.z, prop.x, prop.z) < hitR * hitR) {
+            prop.knocked = true;
+            prop.fallDir = Math.atan2(prop.x - v.state.x, prop.z - v.state.z);
+            prop.tiltVel = 3.6 + Math.min(5, spd * 0.16);
+            if (prop.presetId === 'bush') {
+              const push = Math.min(10, 3.5 + spd * 0.32);
+              prop.slideVx = Math.sin(prop.fallDir) * push;
+              prop.slideVz = Math.cos(prop.fallDir) * push;
+            }
+            v.state.speed *= prop.presetId === 'tree' ? 0.88 : 0.96;
+            this.spawnEffect(prop.x, prop.z, prop.presetId === 'bush' ? '#ff5c93' : '#22c55e', 1.4, 0.42);
+            sfx.toss();
+            break;
+          }
+        }
+      } else {
+        // Animate toppling over under gravity + ground bounce
+        if (prop.tilt < Math.PI / 2 || Math.abs(prop.tiltVel) > 0.05) {
+          prop.tiltVel += 9.5 * dt;
+          prop.tilt += prop.tiltVel * dt;
+          if (prop.tilt >= Math.PI / 2) {
+            prop.tilt = Math.PI / 2;
+            prop.tiltVel = Math.abs(prop.tiltVel) > 1.2 ? -prop.tiltVel * 0.28 : 0;
+          }
+        }
+        if (Math.abs(prop.slideVx) > 0.05 || Math.abs(prop.slideVz) > 0.05) {
+          const damp = Math.exp(-5.5 * dt);
+          prop.x += prop.slideVx * dt;
+          prop.z += prop.slideVz * dt;
+          prop.slideVx *= damp;
+          prop.slideVz *= damp;
+        }
+      }
+    }
   }
 
   private stepTraffic(dt: number) {

@@ -206,6 +206,37 @@ function barrel(): THREE.Group {
   return g;
 }
 
+function stuntRamp(): THREE.Group {
+  // Low-poly Miami neon stunt jump ramp (faces +Z, climbs from -Z to +Z)
+  const g = new THREE.Group();
+  const shape = new THREE.Shape();
+  shape.moveTo(-2.1, 0);
+  shape.lineTo(2.1, 0);
+  shape.lineTo(2.1, 1.35);
+  shape.closePath();
+
+  const extrude = new THREE.ExtrudeGeometry(shape, { depth: 3.1, bevelEnabled: false });
+  extrude.center();
+  // Rotate so the slope climbs toward +Z
+  const rampMesh = new THREE.Mesh(extrude, mat('#30204d'));
+  rampMesh.rotation.y = -Math.PI / 2;
+  rampMesh.position.set(0, 0.675, 0);
+  rampMesh.castShadow = true;
+  rampMesh.receiveShadow = true;
+  g.add(rampMesh);
+
+  // Bright Miami neon cyan & pink chevron strips along the ramp slope
+  const slopeAngle = Math.atan2(1.35, 4.2);
+  for (const [zOff, color] of [[-1.0, '#22e6ff'], [0.0, '#ff4fa3'], [1.0, '#ffd166']] as [number, string][]) {
+    const y = 0.72 + (zOff + 2.1) * (1.35 / 4.2) * 0.5 - 0.02;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.08, 0.32), glowMat(color, 0.85));
+    stripe.position.set(0, Math.max(0.2, y), zOff);
+    stripe.rotation.x = -slopeAngle;
+    g.add(stripe);
+  }
+  return g;
+}
+
 function tropicalBush(): THREE.Group {
   const g = new THREE.Group();
   const leafDark = mat('#176b53');
@@ -527,6 +558,7 @@ export function createBuiltinModel(key: string): THREE.Group {
     case 'barrel': return barrel();
     case 'tree': return tree();
     case 'bush': return tropicalBush();
+    case 'ramp': return stuntRamp();
     case 'streetlight': return streetlight();
     case 'pistol': return pistol();
     default: {

@@ -64,6 +64,14 @@
     "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
   },
   {
+    "id": "ramp",
+    "name": "Miami Stunt Ramp",
+    "category": "prop",
+    "modelUrl": "",
+    "builtin": "ramp",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
     "id": "streetlight",
     "name": "Traffic Light",
     "category": "prop",

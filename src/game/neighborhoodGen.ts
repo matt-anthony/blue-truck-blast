@@ -231,6 +231,32 @@ function generateBlockObjects(bx: number, bz: number): MapObjectPlacement[] {
     rotationY: 0,
   });
 
+  // 5. Neon Stunt Jump Ramps on select avenues (for big air & clearing traffic!)
+  const rampHash = hash2d(bx, bz, 505);
+  if (rampHash % 2 === 0 && !(bx === 1 && bz === 1)) {
+    // Horizontal street ramp on North avenue (lz = 0.5)
+    objs.push({
+      presetId: 'ramp',
+      position: {
+        x: (baseX + 7.5) * TILE_SIZE,
+        y: 0,
+        z: (baseZ + 0.6) * TILE_SIZE,
+      },
+      rotationY: rampHash % 4 === 0 ? Math.PI / 2 : -Math.PI / 2,
+    });
+  } else if (rampHash % 3 === 0) {
+    // Vertical street ramp on West avenue (lx = 0.6)
+    objs.push({
+      presetId: 'ramp',
+      position: {
+        x: (baseX + 0.6) * TILE_SIZE,
+        y: 0,
+        z: (baseZ + 7.5) * TILE_SIZE,
+      },
+      rotationY: rampHash % 6 === 0 ? 0 : Math.PI,
+    });
+  }
+
   return objs;
 }
 
@@ -261,11 +287,19 @@ export function createResidentialMap(): MapData {
 
   const vehicleSpawns: MapObjectPlacement[] = [
     { presetId: 'blue_truck', position: { x: spawnX, y: 0, z: spawnZ }, rotationY: 0 },
+    // Moving AI traffic
     { presetId: 'sedan', position: { x: 1 * TILE_SIZE, y: 0, z: 18 * TILE_SIZE }, rotationY: 0, traffic: true },
     { presetId: 'sedan', position: { x: 29 * TILE_SIZE, y: 0, z: 15 * TILE_SIZE }, rotationY: Math.PI / 2, traffic: true },
     { presetId: 'police', position: { x: 15 * TILE_SIZE, y: 0, z: 29 * TILE_SIZE }, rotationY: -Math.PI / 2, traffic: true },
     { presetId: 'sedan', position: { x: 29 * TILE_SIZE, y: 0, z: 32 * TILE_SIZE }, rotationY: Math.PI, traffic: true },
     { presetId: 'truck', position: { x: 18 * TILE_SIZE, y: 0, z: 1 * TILE_SIZE }, rotationY: Math.PI / 2, traffic: true },
+    // Stopped / parked obstacle cars along residential curbs & avenues!
+    { presetId: 'sedan', position: { x: 15.6 * TILE_SIZE, y: 0, z: 22 * TILE_SIZE }, rotationY: 0.08, traffic: false },
+    { presetId: 'sedan', position: { x: 22 * TILE_SIZE, y: 0, z: 14.4 * TILE_SIZE }, rotationY: Math.PI / 2 - 0.05, traffic: false },
+    { presetId: 'truck', position: { x: 14.4 * TILE_SIZE, y: 0, z: 7 * TILE_SIZE }, rotationY: Math.PI, traffic: false },
+    { presetId: 'sedan', position: { x: 28.4 * TILE_SIZE, y: 0, z: 22 * TILE_SIZE }, rotationY: 0, traffic: false },
+    { presetId: 'police', position: { x: 8 * TILE_SIZE, y: 0, z: 15.6 * TILE_SIZE }, rotationY: -Math.PI / 2, traffic: false },
+    { presetId: 'sedan', position: { x: 22 * TILE_SIZE, y: 0, z: 28.4 * TILE_SIZE }, rotationY: Math.PI / 2, traffic: false },
   ];
 
   const pedestrianSpawns = [
