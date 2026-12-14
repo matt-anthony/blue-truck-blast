@@ -4,10 +4,18 @@ export type TileTypeId =
   | 'road_v'
   | 'intersection'
   | 'sidewalk'
+  | 'driveway'
   | 'grass'
   | 'water'
+  | 'pool'
+  | 'bridge'
   | 'building'
-  | 'building_tall';
+  | 'building_tall'
+  | 'house_coral'
+  | 'house_teal'
+  | 'house_peach'
+  | 'house_lavender'
+  | 'house_pad';
 
 export interface TileType {
   id: TileTypeId;
@@ -17,7 +25,7 @@ export interface TileType {
   /** Default flat color used when no texture is uploaded */
   color: string;
   /** Optional procedural texture kind rendered to a canvas */
-  texture: 'asphalt_h' | 'asphalt_v' | 'asphalt_x' | 'pavement' | 'grass' | 'water' | 'facade' | 'none';
+  texture: 'asphalt_h' | 'asphalt_v' | 'asphalt_x' | 'pavement' | 'grass' | 'water' | 'pool' | 'bridge' | 'facade' | 'none';
   /** Whether vehicles/players collide with this tile */
   solid: boolean;
   /** Whether vehicles drive normally here (false = slowdown terrain) */
@@ -91,6 +99,9 @@ export interface MapData {
   name: string;
   width: number;
   height: number;
+  /** Optional world-tile origin offset so maps can expand seamlessly in all 4 directions */
+  originTileX?: number;
+  originTileZ?: number;
   /** Row-major tile ids, length = width * height */
   tiles: TileTypeId[];
   objects: MapObjectPlacement[];

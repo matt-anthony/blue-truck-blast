@@ -1,10 +1,18 @@
 [
-  { "id": "road_h", "name": "Road (horizontal)", "height": 0, "color": "#3a3a3e", "texture": "asphalt_h", "solid": false, "drivable": true },
-  { "id": "road_v", "name": "Road (vertical)", "height": 0, "color": "#3a3a3e", "texture": "asphalt_v", "solid": false, "drivable": true },
-  { "id": "intersection", "name": "Intersection", "height": 0, "color": "#3a3a3e", "texture": "asphalt_x", "solid": false, "drivable": true },
-  { "id": "sidewalk", "name": "Sidewalk", "height": 0.15, "color": "#9a9aa0", "texture": "pavement", "solid": false, "drivable": false },
-  { "id": "grass", "name": "Grass", "height": 0.05, "color": "#3f7a3a", "texture": "grass", "solid": false, "drivable": false },
-  { "id": "water", "name": "Water", "height": -0.2, "color": "#1d4e72", "texture": "water", "solid": true, "drivable": false },
-  { "id": "building", "name": "Building", "height": 6, "color": "#8a7f72", "texture": "facade", "solid": true, "drivable": false },
-  { "id": "building_tall", "name": "Tall Building", "height": 12, "color": "#6e7480", "texture": "facade", "solid": true, "drivable": false }
+  { "id": "road_h", "name": "Road (horizontal)", "height": 0, "color": "#27203a", "texture": "asphalt_h", "solid": false, "drivable": true },
+  { "id": "road_v", "name": "Road (vertical)", "height": 0, "color": "#27203a", "texture": "asphalt_v", "solid": false, "drivable": true },
+  { "id": "intersection", "name": "Intersection", "height": 0, "color": "#2b2340", "texture": "asphalt_x", "solid": false, "drivable": true },
+  { "id": "sidewalk", "name": "Sidewalk", "height": 0.14, "color": "#e2c2d2", "texture": "pavement", "solid": false, "drivable": false },
+  { "id": "driveway", "name": "Driveway", "height": 0.11, "color": "#cbb8c6", "texture": "pavement", "solid": false, "drivable": true },
+  { "id": "grass", "name": "Grass", "height": 0.05, "color": "#258c72", "texture": "grass", "solid": false, "drivable": false },
+  { "id": "water", "name": "Miami Canal Water", "height": -0.22, "color": "#0999bd", "texture": "water", "solid": true, "drivable": false },
+  { "id": "pool", "name": "Backyard Pool", "height": -0.06, "color": "#14d4f0", "texture": "pool", "solid": true, "drivable": false },
+  { "id": "bridge", "name": "Canal Bridge", "height": 0.12, "color": "#3d3354", "texture": "bridge", "solid": false, "drivable": true },
+  { "id": "building", "name": "Building", "height": 6, "color": "#e98ea8", "texture": "facade", "solid": true, "drivable": false },
+  { "id": "building_tall", "name": "Tall Building", "height": 12, "color": "#8066b0", "texture": "facade", "solid": true, "drivable": false },
+  { "id": "house_coral", "name": "Miami House (Coral)", "height": 2.9, "color": "#f598b4", "texture": "facade", "solid": true, "drivable": false },
+  { "id": "house_teal", "name": "Miami House (Mint)", "height": 2.9, "color": "#7fdcc8", "texture": "facade", "solid": true, "drivable": false },
+  { "id": "house_peach", "name": "Miami House (Peach)", "height": 2.9, "color": "#ffbc91", "texture": "facade", "solid": true, "drivable": false },
+  { "id": "house_lavender", "name": "Miami House (Lavender)", "height": 2.9, "color": "#c1a2f0", "texture": "facade", "solid": true, "drivable": false },
+  { "id": "house_pad", "name": "Residential Lot Pad", "height": 0.05, "color": "#258c72", "texture": "grass", "solid": true, "drivable": false }
 ]

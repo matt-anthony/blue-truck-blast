@@ -12,14 +12,16 @@ import tileTypesJson from '../data/tile-types.json';
 import vehicleConfigsJson from '../data/vehicle-configs.json';
 import weaponConfigsJson from '../data/weapon-configs.json';
 import assetPresetsJson from '../data/asset-presets.json';
-import { defaultMap } from '../game/mapLoader';
+import { createResidentialMap } from '../game/neighborhoodGen';
 
 interface GameStore {
   mode: GameMode;
   setMode: (m: GameMode) => void;
 
   map: MapData;
+  mapVersion: number;
   setMap: (m: MapData) => void;
+  expandMap: (m: MapData) => void;
 
   tileTypes: TileType[];
   /** Object URLs for user-uploaded tile textures, keyed by tile type id */
@@ -57,8 +59,10 @@ export const useGameStore = create<GameStore>((set) => ({
   mode: 'game',
   setMode: (mode) => set({ mode }),
 
-  map: defaultMap,
-  setMap: (map) => set({ map }),
+  map: createResidentialMap(),
+  mapVersion: 0,
+  setMap: (map) => set((s) => ({ map, mapVersion: s.mapVersion + 1 })),
+  expandMap: (map) => set({ map }),
 
   tileTypes: tileTypesJson as TileType[],
   tileTextureOverrides: {},
@@ -101,7 +105,7 @@ export const useGameStore = create<GameStore>((set) => ({
     (weaponConfigsJson as WeaponConfig[]).map((w) => [w.id, w]),
   ),
 
-  editingPresetId: 'sedan',
+  editingPresetId: 'blue_truck',
   setEditingPresetId: (editingPresetId) => set({ editingPresetId }),
 
   presetVersion: 0,

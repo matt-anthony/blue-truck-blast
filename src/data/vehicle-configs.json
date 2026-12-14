@@ -1,5 +1,18 @@
 [
   {
+    "presetId": "blue_truck",
+    "name": "Blue Delivery Truck",
+    "maxSpeed": 28,
+    "maxReverseSpeed": 12,
+    "acceleration": 26,
+    "brakeForce": 38,
+    "turnRate": 3.4,
+    "friction": 2.2,
+    "grip": 0.92,
+    "handbrakeGripMultiplier": 0.28,
+    "halfExtents": { "x": 1.05, "z": 2.35 }
+  },
+  {
     "presetId": "sedan",
     "name": "Sedan",
     "maxSpeed": 22,

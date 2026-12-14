@@ -8,6 +8,7 @@ import { HUD } from './ui/HUD';
 import { initInput } from './game/input';
 import { CAMERA } from './config/constants';
 import { importTiledMap } from './tiled/importTiled';
+import { TruckIcon } from './ui/GameIcons';
 import './App.css';
 
 export default function App() {
@@ -31,7 +32,11 @@ export default function App() {
   return (
     <div className="app">
       <nav className="topbar">
-        <span className="logo">GTA-2W</span>
+        <span className="logo">
+          <span className="logo-icon"><TruckIcon size={18} /></span>
+          <span className="logo-main">BLUE TRUCK</span>
+          <span className="logo-script">Blast</span>
+        </span>
         {(['game', 'editor', 'config'] as const).map((m) => (
           <button key={m} className={mode === m ? 'active' : ''} onClick={() => setMode(m)}>
             {m === 'game' ? 'Play' : m === 'editor' ? 'Asset Editor' : 'Config'}
@@ -51,7 +56,7 @@ export default function App() {
           shadows
           camera={{ position: [0, CAMERA.height, 0], fov: CAMERA.fov, near: CAMERA.near, far: CAMERA.far }}
         >
-          <color attach="background" args={['#0d0e12']} />
+          <color attach="background" args={['#180f2c']} />
           <GameScene />
         </Canvas>
         {mode === 'game' && <HUD />}

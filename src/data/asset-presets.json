@@ -1,5 +1,13 @@
 [
   {
+    "id": "blue_truck",
+    "name": "Blue Delivery Truck",
+    "category": "vehicle",
+    "modelUrl": "",
+    "builtin": "blue_truck",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
     "id": "player",
     "name": "Player",
     "category": "player",
@@ -41,10 +49,18 @@
   },
   {
     "id": "tree",
-    "name": "Tree",
+    "name": "Miami Palm Tree",
     "category": "prop",
     "modelUrl": "",
     "builtin": "tree",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
+    "id": "bush",
+    "name": "Tropical Hibiscus Bush",
+    "category": "prop",
+    "modelUrl": "",
+    "builtin": "bush",
     "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
   },
   {
@@ -62,5 +78,45 @@
     "modelUrl": "",
     "builtin": "pistol",
     "transform": { "position": { "x": 0, "y": 0.5, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
+    "id": "miami_spanish_villa",
+    "name": "Coral Gables Spanish Villa",
+    "category": "prop",
+    "modelUrl": "",
+    "builtin": "miami_spanish_villa",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
+    "id": "miami_art_deco",
+    "name": "South Beach Art Deco",
+    "category": "prop",
+    "modelUrl": "",
+    "builtin": "miami_art_deco",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
+    "id": "miami_midcentury",
+    "name": "Coconut Grove MiMo Ranch",
+    "category": "prop",
+    "modelUrl": "",
+    "builtin": "miami_midcentury",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
+    "id": "miami_key_west",
+    "name": "Key West Conch Cottage",
+    "category": "prop",
+    "modelUrl": "",
+    "builtin": "miami_key_west",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
+    "id": "miami_modern_cube",
+    "name": "Bayfront Modern Villa",
+    "category": "prop",
+    "modelUrl": "",
+    "builtin": "miami_modern_cube",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
   }
 ]

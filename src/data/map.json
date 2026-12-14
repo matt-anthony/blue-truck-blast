@@ -50,11 +50,13 @@
     { "presetId": "pistol", "position": { "x": 34, "y": 0, "z": 30 }, "rotationY": 0 }
   ],
   "vehicleSpawns": [
-    { "presetId": "sedan", "position": { "x": 30, "y": 0, "z": 18 }, "rotationY": 1.5708 },
-    { "presetId": "police", "position": { "x": 50, "y": 0, "z": 42 }, "rotationY": 1.5708 },
-    { "presetId": "truck", "position": { "x": 80, "y": 0, "z": 76 }, "rotationY": 1.5708, "traffic": true },
+    { "presetId": "blue_truck", "position": { "x": 22, "y": 0, "z": 18 }, "rotationY": 1.5708 },
+    { "presetId": "sedan", "position": { "x": 50, "y": 0, "z": 42 }, "rotationY": 1.5708, "traffic": true },
+    { "presetId": "police", "position": { "x": 62, "y": 0, "z": 74 }, "rotationY": 1.5708, "traffic": true },
+    { "presetId": "truck", "position": { "x": 80, "y": 0, "z": 74 }, "rotationY": -1.5708, "traffic": true },
     { "presetId": "sedan", "position": { "x": 100, "y": 0, "z": 18 }, "rotationY": -1.5708, "traffic": true },
-    { "presetId": "sedan", "position": { "x": 46, "y": 0, "z": 42 }, "rotationY": 1.5708, "traffic": true }
+    { "presetId": "sedan", "position": { "x": 22, "y": 0, "z": 58 }, "rotationY": 0, "traffic": true },
+    { "presetId": "sedan", "position": { "x": 86, "y": 0, "z": 42 }, "rotationY": -1.5708, "traffic": true }
   ],
   "pedestrianSpawns": [
     { "x": 18, "y": 0, "z": 14 }, { "x": 40, "y": 0, "z": 14 }, { "x": 60, "y": 0, "z": 38 },

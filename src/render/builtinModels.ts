@@ -44,6 +44,122 @@ function car(bodyColor: string, roofColor: string, opts?: { long?: boolean; ligh
   return g;
 }
 
+function blueTruck(): THREE.Group {
+  const g = new THREE.Group();
+  const TRUCK_BLUE = '#0057b8';
+  const DEEP_BLUE = '#003d82';
+  const FRESH_WHITE = '#f4f8ff';
+
+  // Procedural side-panel livery texture
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = TRUCK_BLUE;
+    ctx.fillRect(0, 0, 256, 128);
+    // crisp white wave/stripe
+    ctx.fillStyle = FRESH_WHITE;
+    ctx.fillRect(0, 0, 256, 20);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, 20, 256, 7);
+    // bold label
+    ctx.fillStyle = FRESH_WHITE;
+    ctx.font = '900 32px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('BLUE TRUCK', 128, 72);
+    ctx.fillStyle = '#fde047';
+    ctx.font = '800 18px system-ui, sans-serif';
+    ctx.fillText('FRESH DELIVERY', 128, 102);
+  }
+  const sideTex = new THREE.CanvasTexture(canvas);
+  sideTex.colorSpace = THREE.SRGBColorSpace;
+  const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.45, metalness: 0.15 });
+  const blueMat = new THREE.MeshStandardMaterial({ color: TRUCK_BLUE, roughness: 0.45, metalness: 0.15 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: FRESH_WHITE, roughness: 0.5, metalness: 0.05 });
+
+  // Refrigerated cargo box (rear) with livery on left & right sides
+  const boxGeo = new THREE.BoxGeometry(2.25, 2.05, 3.6);
+  const cargoBox = new THREE.Mesh(boxGeo, [
+    sideMat, // +X right
+    sideMat, // -X left
+    roofMat, // +Y top (clean white roof for high top-down readability)
+    blueMat, // -Y bottom
+    blueMat, // +Z front
+    blueMat, // -Z back
+  ]);
+  cargoBox.position.set(0, 1.35, -0.55);
+  cargoBox.castShadow = true;
+  cargoBox.receiveShadow = true;
+  g.add(cargoBox);
+
+  // Blue stripe & roof refrigeration unit (signature delivery van detail!)
+  const roofStripe = box(1.5, 0.08, 2.6, TRUCK_BLUE, 2.41);
+  roofStripe.position.z = -0.55;
+  g.add(roofStripe);
+
+  const reeferUnit = box(1.1, 0.32, 0.65, '#e2e8f0', 2.52);
+  reeferUnit.position.z = 0.85;
+  g.add(reeferUnit);
+
+  // Cab (front, facing +Z)
+  const cab = box(2.1, 1.35, 1.65, TRUCK_BLUE, 0.98);
+  cab.position.z = 1.95;
+  g.add(cab);
+
+  // Hood slope
+  const hood = box(2.0, 0.72, 0.75, DEEP_BLUE, 0.68);
+  hood.position.z = 2.65;
+  g.add(hood);
+
+  // Dark tinted windshield
+  const windshield = box(1.85, 0.55, 0.12, '#102038', 1.32);
+  windshield.position.z = 2.75;
+  windshield.rotation.x = -0.22;
+  g.add(windshield);
+
+  // Amber cab clearance lights
+  for (const lx of [-0.65, 0, 0.65]) {
+    const lamp = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.1, 0.14),
+      new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#fbbf24', emissiveIntensity: 0.8 }),
+    );
+    lamp.position.set(lx, 1.7, 2.55);
+    g.add(lamp);
+  }
+
+  // Headlights (+Z front)
+  for (const hx of [-0.72, 0.72]) {
+    const hl = new THREE.Mesh(
+      new THREE.BoxGeometry(0.36, 0.18, 0.12),
+      new THREE.MeshStandardMaterial({ color: '#fff6c2', emissive: '#ffe680', emissiveIntensity: 0.9 }),
+    );
+    hl.position.set(hx, 0.66, 3.04);
+    g.add(hl);
+  }
+
+  // Taillights (-Z rear)
+  for (const tx of [-0.82, 0.82]) {
+    const tl = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.2, 0.1),
+      new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 0.75 }),
+    );
+    tl.position.set(tx, 0.62, -2.38);
+    g.add(tl);
+  }
+
+  // Wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.3, 12);
+  const wheelMat = mat('#1a1a1a');
+  for (const [wx, wz] of [[-1.08, 2.0], [1.08, 2.0], [-1.08, -1.45], [1.08, -1.45]]) {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.rotation.z = Math.PI / 2;
+    w.position.set(wx, 0.4, wz);
+    g.add(w);
+  }
+  return g;
+}
+
 function truck(): THREE.Group {
   const g = new THREE.Group();
   g.add(box(2.2, 1.4, 2.0, '#b04030', 1.0)); // cab
@@ -90,16 +206,65 @@ function barrel(): THREE.Group {
   return g;
 }
 
-function tree(): THREE.Group {
+function tropicalBush(): THREE.Group {
   const g = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.6, 8), mat('#6b4a2e'));
-  trunk.position.y = 0.8;
-  trunk.castShadow = true;
-  g.add(trunk);
-  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 1), mat('#2e6b34'));
-  crown.position.y = 2.3;
-  crown.castShadow = true;
-  g.add(crown);
+  const leafDark = mat('#176b53');
+  const leafBright = mat('#229972');
+  const bloomPink = mat('#ff5c93');
+  const bloomGold = mat('#ffd166');
+
+  const main = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), leafDark);
+  main.position.set(0, 0.55, 0);
+  main.scale.set(1.2, 0.85, 1.15);
+  main.castShadow = true;
+  g.add(main);
+
+  const side = new THREE.Mesh(new THREE.DodecahedronGeometry(0.52, 0), leafBright);
+  side.position.set(0.55, 0.42, 0.25);
+  side.castShadow = true;
+  g.add(side);
+
+  // Tiny Miami hibiscus blooms
+  for (const [bx, by, bz, m] of [
+    [-0.35, 0.95, 0.3, bloomPink],
+    [0.25, 1.02, -0.22, bloomPink],
+    [0.65, 0.72, 0.35, bloomGold],
+  ] as [number, number, number, THREE.MeshStandardMaterial][]) {
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 6), m);
+    fl.position.set(bx, by, bz);
+    g.add(fl);
+  }
+  return g;
+}
+
+function tree(): THREE.Group {
+  // Miami Palm Tree
+  const g = new THREE.Group();
+  const trunkMat = mat('#7c5243');
+  for (let i = 0; i < 4; i++) {
+    const seg = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14 - i * 0.015, 0.18 - i * 0.015, 0.95, 7),
+      trunkMat,
+    );
+    seg.position.set(i * 0.12, 0.45 + i * 0.85, 0);
+    seg.rotation.z = -0.14;
+    seg.castShadow = true;
+    g.add(seg);
+  }
+  // Fanning tropical palm fronds
+  const frondMat = mat('#1d7a5f');
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    const pivot = new THREE.Group();
+    pivot.position.set(0.42, 3.55, 0);
+    pivot.rotation.y = angle;
+    const frond = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 1.9), frondMat);
+    frond.position.set(0, -0.1, 0.95);
+    frond.rotation.x = 0.36;
+    frond.castShadow = true;
+    pivot.add(frond);
+    g.add(pivot);
+  }
   return g;
 }
 
@@ -129,15 +294,239 @@ function pistol(): THREE.Group {
   return g;
 }
 
+function glowMat(color: string, intensity = 0.65): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color,
+    emissive: color,
+    emissiveIntensity: intensity,
+    roughness: 0.3,
+  });
+}
+
+function addPart(
+  g: THREE.Group,
+  w: number,
+  h: number,
+  d: number,
+  color: string,
+  x: number,
+  y: number,
+  z: number,
+  emissive = false,
+): THREE.Mesh {
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    emissive ? glowMat(color, 0.55) : mat(color),
+  );
+  m.position.set(x, y, z);
+  m.castShadow = !emissive;
+  m.receiveShadow = true;
+  g.add(m);
+  return m;
+}
+
+/** 1. Coral Gables Spanish Mediterranean Villa (stucco + terracotta hipped roofs + arched porch) */
+function miamiSpanishVilla(): THREE.Group {
+  const g = new THREE.Group();
+  const STUCCO = '#f7d6c1';
+  const TRIM = '#fff5eb';
+  const ROOF = '#c85a44';
+  const WIN = '#ffd98a';
+
+  // Paved courtyard base
+  addPart(g, 6.8, 0.14, 6.8, '#d9b9a6', 0, 0.07, 0);
+  // Main villa body
+  addPart(g, 5.8, 2.7, 4.4, STUCCO, 0, 1.42, -0.5);
+  // Protruding front portico wing (facing +Z)
+  addPart(g, 3.0, 2.4, 2.0, '#f3c3ad', -1.2, 1.27, 1.8);
+  // Covered porch roof & columns on right front
+  addPart(g, 2.6, 0.22, 1.8, TRIM, 1.4, 2.35, 1.75);
+  addPart(g, 0.24, 2.2, 0.24, TRIM, 0.4, 1.2, 2.45);
+  addPart(g, 0.24, 2.2, 0.24, TRIM, 2.45, 1.2, 2.45);
+
+  // Main terracotta hipped roof
+  const mainRoof = new THREE.Mesh(new THREE.ConeGeometry(4.35, 1.65, 4), mat(ROOF));
+  mainRoof.position.set(0, 3.58, -0.5);
+  mainRoof.rotation.y = Math.PI / 4;
+  mainRoof.scale.set(1.06, 1, 0.84);
+  mainRoof.castShadow = true;
+  g.add(mainRoof);
+
+  // Portico terracotta roof
+  const wingRoof = new THREE.Mesh(new THREE.ConeGeometry(2.25, 1.05, 4), mat('#b84d3a'));
+  wingRoof.position.set(-1.2, 2.98, 1.8);
+  wingRoof.rotation.y = Math.PI / 4;
+  wingRoof.scale.set(1.05, 1, 0.78);
+  wingRoof.castShadow = true;
+  g.add(wingRoof);
+
+  // Warm Spanish arched-look door & glowing windows
+  addPart(g, 0.9, 1.65, 0.12, '#6b3a2c', 1.4, 0.96, 1.72);
+  addPart(g, 1.1, 0.9, 0.1, WIN, -1.2, 1.45, 2.82, true);
+  addPart(g, 0.95, 0.85, 0.1, WIN, -2.92, 1.45, -0.4, true);
+  addPart(g, 0.95, 0.85, 0.1, WIN, 2.92, 1.45, -0.4, true);
+  // Teal shutters
+  addPart(g, 0.22, 0.95, 0.12, '#2d9c92', -1.86, 1.45, 2.82);
+  addPart(g, 0.22, 0.95, 0.12, '#2d9c92', -0.54, 1.45, 2.82);
+
+  return g;
+}
+
+/** 2. South Beach Art Deco Bungalow (pastel flamingo pink + stepped ziggurat parapet + eyebrow awnings + neon trim) */
+function miamiArtDeco(): THREE.Group {
+  const g = new THREE.Group();
+  const PINK = '#f28bb2';
+  const WHITE = '#fff7fb';
+  const NEON_CYAN = '#22e6ff';
+
+  // Terrazzo base & front steps
+  addPart(g, 6.6, 0.16, 6.6, '#d9c4d6', 0, 0.08, 0);
+  addPart(g, 2.2, 0.18, 0.9, WHITE, 0, 0.12, 3.0);
+
+  // Main Art Deco volume
+  addPart(g, 5.8, 3.0, 4.8, PINK, 0, 1.58, -0.1);
+  // Stepped central ziggurat facade tower
+  addPart(g, 2.4, 3.85, 5.1, '#f7a3c4', 0, 2.0, 0.05);
+  addPart(g, 1.5, 4.35, 4.9, WHITE, 0, 2.25, 0.02);
+
+  // Classic Miami Beach horizontal eyebrow awnings
+  addPart(g, 6.1, 0.14, 0.65, WHITE, 0, 2.25, 2.55);
+  addPart(g, 1.8, 0.14, 0.55, WHITE, -1.9, 1.35, 2.55);
+  addPart(g, 1.8, 0.14, 0.55, WHITE, 1.9, 1.35, 2.55);
+
+  // Neon cyan Deco speed-lines
+  addPart(g, 5.9, 0.12, 0.12, NEON_CYAN, 0, 2.95, 2.34, true);
+  addPart(g, 2.5, 0.12, 0.12, '#ffd166', 0, 3.72, 2.62, true);
+
+  // Vertical glass-block entry + warm glowing windows
+  addPart(g, 0.85, 2.2, 0.14, '#7ef4ff', 0, 1.5, 2.62, true);
+  addPart(g, 1.2, 0.8, 0.1, '#ffe08a', -1.9, 1.78, 2.34, true);
+  addPart(g, 1.2, 0.8, 0.1, '#ffe08a', 1.9, 1.78, 2.34, true);
+
+  return g;
+}
+
+/** 3. Coconut Grove Mid-Century Modern (MiMo) Ranch (butterfly/slanted roof + carport + turquoise pool!) */
+function miamiMidcentury(): THREE.Group {
+  const g = new THREE.Group();
+  const CREAM = '#f6efe6';
+  const TEAL = '#3fb8af';
+  const WOOD = '#b86f4c';
+
+  // Concrete patio & driveway slab
+  addPart(g, 6.8, 0.12, 6.8, '#d4c9c2', 0, 0.06, 0);
+
+  // Main low-slung ranch body
+  addPart(g, 4.4, 2.25, 5.2, CREAM, -0.9, 1.2, -0.3);
+  // Warm cedar wood accent wall
+  addPart(g, 1.5, 2.25, 0.14, WOOD, -2.1, 1.2, 2.34);
+
+  // Wide overhanging slanted MiMo roof
+  const roof = addPart(g, 5.4, 0.24, 6.0, '#ffffff', -0.7, 2.55, -0.2);
+  roof.rotation.z = 0.14;
+
+  // Breezy flat carport / patio canopy on right
+  addPart(g, 2.3, 0.16, 3.0, TEAL, 2.1, 2.15, 0.9);
+  addPart(g, 0.16, 2.05, 0.16, '#ffffff', 3.1, 1.1, 2.2);
+  addPart(g, 0.16, 2.05, 0.16, '#ffffff', 3.1, 1.1, -0.4);
+
+  // Backyard/side turquoise swimming pool!
+  addPart(g, 2.2, 0.14, 2.3, '#e8dfd5', 2.0, 0.12, -1.9);
+  addPart(g, 1.75, 0.16, 1.85, '#18d8f0', 2.0, 0.14, -1.9, true);
+
+  // Floor-to-ceiling glowing picture windows
+  addPart(g, 2.2, 1.55, 0.12, '#ffd479', -0.2, 1.05, 2.34, true);
+  addPart(g, 0.12, 1.4, 2.6, '#ffd479', 1.32, 1.1, -0.6, true);
+
+  return g;
+}
+
+/** 4. Key West Conch Cottage (mint pastel walls + wrap-around porch + bright coral door + metal hip roof) */
+function miamiKeyWest(): THREE.Group {
+  const g = new THREE.Group();
+  const MINT = '#8be0cc';
+  const WHITE = '#f8fafc';
+  const METAL_ROOF = '#cbd5e1';
+
+  // Raised wooden deck foundation
+  addPart(g, 6.4, 0.35, 6.4, '#b89476', 0, 0.18, 0);
+
+  // Cottage body
+  addPart(g, 5.0, 2.5, 4.2, MINT, 0, 1.6, -0.6);
+
+  // Wrap-around porch roof + white railings & posts
+  addPart(g, 6.2, 0.18, 1.8, METAL_ROOF, 0, 2.65, 2.15);
+  for (const px of [-2.8, -1.1, 1.1, 2.8]) {
+    addPart(g, 0.16, 2.25, 0.16, WHITE, px, 1.48, 2.9);
+  }
+  addPart(g, 2.0, 0.45, 0.1, WHITE, -1.95, 0.58, 2.9);
+  addPart(g, 2.0, 0.45, 0.1, WHITE, 1.95, 0.58, 2.9);
+
+  // Pitched corrugated-style metal roof
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.15, 1.8, 4), mat(METAL_ROOF));
+  roof.position.set(0, 3.72, -0.6);
+  roof.rotation.y = Math.PI / 4;
+  roof.scale.set(1.02, 1, 0.88);
+  roof.castShadow = true;
+  g.add(roof);
+
+  // Bright flamingo-coral front door + glowing cottage windows
+  addPart(g, 0.9, 1.75, 0.12, '#ff5c8a', 0, 1.25, 1.54);
+  addPart(g, 1.0, 0.95, 0.1, '#ffe49e', -1.55, 1.65, 1.54, true);
+  addPart(g, 1.0, 0.95, 0.1, '#ffe49e', 1.55, 1.65, 1.54, true);
+
+  return g;
+}
+
+/** 5. Brickell / Bayfront Modern Villa (cantilevered white cubes + lavender accent + corner glass + lap pool) */
+function miamiModernCube(): THREE.Group {
+  const g = new THREE.Group();
+  const WHITE = '#f5f3ff';
+  const LAVENDER = '#a78bfa';
+  const DARK_FRAME = '#1e1633';
+
+  // Sleek stone pad
+  addPart(g, 6.8, 0.14, 6.8, '#cfc7db', 0, 0.07, 0);
+
+  // Ground floor modern block
+  addPart(g, 5.2, 2.1, 4.6, WHITE, -0.4, 1.12, -0.4);
+  // Second floor cantilevered block
+  addPart(g, 5.8, 2.0, 3.8, WHITE, 0.2, 3.15, 0.25);
+  // Lavender architectural feature wall
+  addPart(g, 1.4, 4.15, 4.8, LAVENDER, -2.55, 2.14, -0.2);
+
+  // Dark window frames & glowing modern glass
+  addPart(g, 3.0, 1.55, 0.14, DARK_FRAME, 0.4, 1.1, 1.92);
+  addPart(g, 2.75, 1.35, 0.16, '#ffd17a', 0.4, 1.1, 1.94, true);
+
+  addPart(g, 3.8, 1.35, 0.14, DARK_FRAME, 0.6, 3.15, 2.16);
+  addPart(g, 3.55, 1.15, 0.16, '#67e8f9', 0.6, 3.15, 2.18, true);
+
+  // Cantilevered glass balcony trim
+  addPart(g, 3.6, 0.42, 0.08, '#38bdf8', 0.6, 2.35, 2.45, true);
+
+  // Sleek neon-blue lap pool along the front-right edge
+  addPart(g, 1.35, 0.16, 4.2, '#0ea5e9', 2.55, 0.14, -0.3, true);
+
+  return g;
+}
+
 export function createBuiltinModel(key: string): THREE.Group {
   switch (key) {
-    case 'sedan': return car('#3b6bd6', '#2a4a9a');
-    case 'police': return car('#e8e8ee', '#1a1a22', { lightbar: true });
+    case 'blue_truck': return blueTruck();
+    case 'miami_spanish_villa': return miamiSpanishVilla();
+    case 'miami_art_deco': return miamiArtDeco();
+    case 'miami_midcentury': return miamiMidcentury();
+    case 'miami_key_west': return miamiKeyWest();
+    case 'miami_modern_cube': return miamiModernCube();
+    case 'sedan': return car('#ff6b9d', '#ffe4ef');
+    case 'police': return car('#f5f3ff', '#2a1c4d', { lightbar: true });
     case 'truck': return truck();
     case 'player': return humanoid('#d6553b', '#2a3a55');
     case 'pedestrian': return humanoid('#7a8a5a', '#444');
     case 'barrel': return barrel();
     case 'tree': return tree();
+    case 'bush': return tropicalBush();
     case 'streetlight': return streetlight();
     case 'pistol': return pistol();
     default: {

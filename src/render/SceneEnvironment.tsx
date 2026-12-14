@@ -8,6 +8,9 @@ export function SceneEnvironment() {
   return (
     <>
       <ambientLight intensity={LIGHTING.ambientIntensity} color={LIGHTING.ambientColor} />
+      <hemisphereLight
+        args={[LIGHTING.hemiSkyColor, LIGHTING.hemiGroundColor, LIGHTING.hemiIntensity]}
+      />
       <directionalLight
         position={LIGHTING.sunPosition}
         intensity={LIGHTING.sunIntensity}
