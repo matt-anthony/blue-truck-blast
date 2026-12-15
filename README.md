@@ -5,7 +5,7 @@ An 80s Miami Vice-inspired top-down 3D arcade grocery delivery game built with R
 **Play online:** https://matt-anthony.github.io/blue-truck-blast/
 
 ## How to Play
-Two minutes on the clock and a **Blue Truck** packed with fresh groceries. **Stop, drop, shut 'em down**—or launch bags at 60 MPH like a Miami Paperboy:
+One minute on the clock and a **Blue Truck** packed with fresh groceries. **Stop, drop, shut 'em down**—or launch bags at 60 MPH to earn bonus time:
 
 - **Drive:** `WASD` or Arrow Keys (Easy screen-directional steering by default; toggle Classic car steering in the HUD)
 - **Smart Toss:** `Space` (or `Q` / Left-Click left, `E` / Right-Click right)

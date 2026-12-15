@@ -211,8 +211,8 @@ export function HUD() {
                 <PalmIcon size={34} className="vice-palm vice-palm-right" />
               </div>
               <p className="arcade-subtitle">
-                Two minutes on the clock and a <b>Blue Truck</b> packed with groceries.{' '}
-                <b>Stop, drop, shut &apos;em down</b>—or launch bags at 60 MPH like a Miami Paperboy.
+                One minute on the clock and a <b>Blue Truck</b> packed with groceries.{' '}
+                <b>Stop, drop, shut &apos;em down</b>—or launch bags at 60 MPH to earn bonus time!
               </p>
             </div>
 
@@ -260,7 +260,7 @@ export function HUD() {
 
             <button type="button" className="arcade-cta" onClick={handleStart}>
               <TruckIcon size={18} />
-              <span>START 2:00 SHIFT (ENTER)</span>
+              <span>START 1:00 SHIFT (ENTER)</span>
             </button>
           </div>
         </div>

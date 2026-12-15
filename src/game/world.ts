@@ -133,7 +133,7 @@ const ENTER_RANGE = 3.8;
 const EXPLOSION_RADIUS = 5;
 const EXPLOSION_DAMAGE = 80;
 
-export const SHIFT_DURATION = 120;
+export const SHIFT_DURATION = 60;
 const ACTIVE_TARGET_COUNT = 4;
 const TOSS_COOLDOWN = 0.25;
 const TOSS_SIDE_SPEED = 15.5;
@@ -607,10 +607,10 @@ export class World {
     let timeBonus = 0;
     if (kind === 'bullseye') {
       this.bullseyes += 1;
-      timeBonus = this.streak >= 3 ? 4 : 2;
+      timeBonus = this.streak >= 3 ? 5 : 3;
       sfx.bullseye(this.streak);
     } else {
-      timeBonus = this.streak >= 4 ? 2 : 1;
+      timeBonus = this.streak >= 4 ? 3 : 2;
       sfx.delivery(this.streak);
     }
     this.bonusTimeEarned += timeBonus;
