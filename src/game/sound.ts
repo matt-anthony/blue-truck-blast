@@ -1,10 +1,30 @@
 // Studio-rendered Web Audio sound engine for Blue Truck Blast.
-// Loads seamless 80s Miami Synthwave background music (vice-palm-cruise.mp3)
-// plus realistic diesel delivery truck engine, tire screech, air brakes,
-// kraft-paper grocery bag toss/landing foley, and crash samples from /audio/.
+// Features a 4-station GTA-style in-truck FM radio (Synthwave, Vaporwave,
+// Holiday Jingle, 80s Arena Rock) plus realistic diesel delivery truck engine,
+// tire screech, air brakes, kraft-paper grocery bag foley, and crash samples.
+
+export type RadioStationId = 'vice' | 'vaporwave' | 'xmas' | 'rock';
+
+export interface RadioStation {
+  id: RadioStationId;
+  name: string;
+  subtitle: string;
+  color: string;
+}
+
+export const RADIO_STATIONS: RadioStation[] = [
+  { id: 'vice', name: 'VICE FM', subtitle: '80S SYNTHWAVE', color: '#22e6ff' },
+  { id: 'vaporwave', name: 'PALM WAVE', subtitle: 'SUNSET VAPORWAVE', color: '#ff7eb3' },
+  { id: 'xmas', name: 'HOLIDAY 104', subtitle: 'SLEIGH BELL CRUISE', color: '#4ade80' },
+  { id: 'rock', name: 'TURBO ROCK', subtitle: '80S ARENA ROCK', color: '#ffd166' },
+];
 
 type SoundKey =
-  | 'music'
+  | 'radio_vice'
+  | 'radio_vaporwave'
+  | 'radio_xmas'
+  | 'radio_rock'
+  | 'radioTune'
   | 'engine'
   | 'screech'
   | 'horn'
@@ -18,7 +38,11 @@ type SoundKey =
 const BASE = import.meta.env.BASE_URL;
 
 const AUDIO_URLS: Record<SoundKey, string> = {
-  music: `${BASE}audio/vice-palm-cruise.mp3`,
+  radio_vice: `${BASE}audio/vice-palm-cruise.mp3`,
+  radio_vaporwave: `${BASE}audio/miami-vaporwave.mp3`,
+  radio_xmas: `${BASE}audio/miami-xmas-jingle.mp3`,
+  radio_rock: `${BASE}audio/miami-80s-rock.mp3`,
+  radioTune: `${BASE}audio/radio-tune.mp3`,
   engine: `${BASE}audio/truck-engine-loop.mp3`,
   screech: `${BASE}audio/tire-screech-loop.mp3`,
   horn: `${BASE}audio/truck-horn.mp3`,
@@ -29,6 +53,10 @@ const AUDIO_URLS: Record<SoundKey, string> = {
   splat: `${BASE}audio/bag-splat.mp3`,
   crash: `${BASE}audio/truck-crash.mp3`,
 };
+
+function stationKey(id: RadioStationId): SoundKey {
+  return `radio_${id}` as SoundKey;
+}
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -42,6 +70,7 @@ class SoundEngine {
   // Continuous loops
   private musicSrc: AudioBufferSourceNode | null = null;
   private musicWantsPlay = false;
+  private stationIndex = 0;
 
   private engineSrc: AudioBufferSourceNode | null = null;
   private engineGain: GainNode | null = null;
@@ -56,6 +85,10 @@ class SoundEngine {
 
   muted = false;
   musicEnabled = true;
+
+  getStation(): RadioStation {
+    return RADIO_STATIONS[this.stationIndex];
+  }
 
   private ensure(): AudioContext | null {
     if (!this.ctx && typeof window !== 'undefined') {
@@ -81,7 +114,6 @@ class SoundEngine {
       musicBus.connect(master);
       this.musicBus = musicBus;
 
-      // Subtle turbocharger spool whistle for Nitro boost
       const turboOsc = ctx.createOscillator();
       turboOsc.type = 'sine';
       turboOsc.frequency.value = 1650;
@@ -113,7 +145,12 @@ class SoundEngine {
           this.buffers.set(key, buf);
           if (key === 'engine') this.startEngineLoop(ctx, buf);
           if (key === 'screech') this.startScreechLoop(ctx, buf);
-          if (key === 'music' && this.musicWantsPlay && this.musicEnabled && !this.muted) {
+          if (
+            key === stationKey(this.getStation().id) &&
+            this.musicWantsPlay &&
+            this.musicEnabled &&
+            !this.muted
+          ) {
             this.startMusicLoop(ctx, buf);
           }
         })
@@ -149,8 +186,21 @@ class SoundEngine {
     this.screechGain = gain;
   }
 
+  private stopCurrentMusicSource() {
+    if (this.musicSrc) {
+      try {
+        this.musicSrc.stop();
+      } catch {
+        // already stopped
+      }
+      this.musicSrc.disconnect();
+      this.musicSrc = null;
+    }
+  }
+
   private startMusicLoop(ctx: AudioContext, buf: AudioBuffer) {
-    if (this.musicSrc || !this.musicBus) return;
+    this.stopCurrentMusicSource();
+    if (!this.musicBus) return;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
@@ -179,6 +229,24 @@ class SoundEngine {
     return this.musicEnabled;
   }
 
+  /** Cycles to the next FM radio station with a brief static tuning blip! */
+  nextStation(): RadioStation {
+    this.stationIndex = (this.stationIndex + 1) % RADIO_STATIONS.length;
+    const station = this.getStation();
+    this.musicEnabled = true;
+    const ctx = this.ensure();
+    this.playSample('radioTune', 0.42, 0.96 + Math.random() * 0.08);
+    if (ctx && this.musicBus) {
+      this.musicBus.gain.setTargetAtTime(0.36, ctx.currentTime, 0.06);
+      if (this.musicWantsPlay) {
+        const buf = this.buffers.get(stationKey(station.id));
+        if (buf) this.startMusicLoop(ctx, buf);
+        else this.stopCurrentMusicSource();
+      }
+    }
+    return station;
+  }
+
   startMusic() {
     this.musicWantsPlay = true;
     const ctx = this.ensure();
@@ -186,7 +254,7 @@ class SoundEngine {
     if (this.musicBus) {
       this.musicBus.gain.setTargetAtTime(this.musicEnabled ? 0.36 : 0, ctx.currentTime, 0.12);
     }
-    const buf = this.buffers.get('music');
+    const buf = this.buffers.get(stationKey(this.getStation().id));
     if (buf && !this.musicSrc) {
       this.startMusicLoop(ctx, buf);
     }
@@ -194,15 +262,7 @@ class SoundEngine {
 
   stopMusic() {
     this.musicWantsPlay = false;
-    if (this.musicSrc) {
-      try {
-        this.musicSrc.stop();
-      } catch {
-        // already stopped
-      }
-      this.musicSrc.disconnect();
-      this.musicSrc = null;
-    }
+    this.stopCurrentMusicSource();
   }
 
   /** Smoothly modulates diesel delivery truck RPM, turbo spool, and tire screech per frame. */
@@ -213,7 +273,6 @@ class SoundEngine {
     const s = Math.max(0, Math.min(1.4, speedNorm));
 
     if (this.engineSrc && this.engineGain) {
-      // Simulate subtle 3-gear automatic transmission feel + diesel idle rumble
       const gearPitch = 0.78 + s * 0.92 + (boosting ? 0.28 : 0);
       this.engineSrc.playbackRate.setTargetAtTime(gearPitch, t, 0.06);
       const engVol = active ? (boosting ? 0.42 : throttleOn ? 0.32 : 0.17) : 0;
@@ -278,7 +337,6 @@ class SoundEngine {
   }
 
   toss() {
-    // Natural kraft-paper rustle + throw whoosh with organic pitch variation
     this.playSample('toss', 0.36, 0.93 + Math.random() * 0.14);
   }
 

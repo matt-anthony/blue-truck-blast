@@ -68,6 +68,18 @@ export function GameScene() {
       world.startShift();
     }
 
+    // Cycle in-truck FM radio station with R key
+    if (consumePress('KeyR')) {
+      const st = useHudStore.getState().cycleRadio();
+      world.events.unshift({
+        id: Date.now() + Math.random(),
+        text: `FM RADIO: ${st.name} — ${st.subtitle}`,
+        color: st.color,
+        timeBonus: 0,
+      });
+      if (world.events.length > 5) world.events.length = 5;
+    }
+
     const easySteer = useHudStore.getState().easySteer;
     const input = {
       forward: (isDown('KeyW') || isDown('ArrowUp') ? 1 : 0) + (isDown('KeyS') || isDown('ArrowDown') ? -1 : 0),

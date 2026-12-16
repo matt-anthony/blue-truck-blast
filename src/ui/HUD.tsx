@@ -20,6 +20,7 @@ import {
   CrosshairIcon,
   FlameIcon,
   PalmIcon,
+  RadioIcon,
   RestartIcon,
   ShareIcon,
   SoundOffIcon,
@@ -59,6 +60,11 @@ export function HUD() {
 
   const toggleMusic = () => {
     setMusicOn(sfx.toggleMusic());
+  };
+
+  const handleCycleRadio = () => {
+    hud.cycleRadio();
+    setMusicOn(true);
   };
 
   const handleStart = () => {
@@ -127,13 +133,30 @@ export function HUD() {
           <span className="hud-speed">{Math.round(hud.speed * 2.24)} MPH</span>
         </div>
 
+        <button
+          type="button"
+          className="hud-radio-bar"
+          onClick={handleCycleRadio}
+          title="Change radio station (R)"
+          style={{ borderColor: musicOn ? hud.radioStation.color : undefined }}
+        >
+          <span className="hud-radio-icon" style={{ color: hud.radioStation.color }}>
+            <RadioIcon size={14} />
+          </span>
+          <span className="hud-radio-info">
+            <b style={{ color: hud.radioStation.color }}>{hud.radioStation.name}</b>
+            <small>{hud.radioStation.subtitle}</small>
+          </span>
+          <kbd className="hud-radio-key">R</kbd>
+        </button>
+
         <div className="hud-actions-row">
           <button type="button" className="hud-btn" onClick={toggleMute} title="Toggle all audio">
             {muted ? <SoundOffIcon size={13} /> : <SoundOnIcon size={13} />}
             <span>{muted ? 'MUTE' : 'SFX'}</span>
           </button>
-          <button type="button" className="hud-btn" onClick={toggleMusic} title="Toggle 80s synthwave">
-            <span>{musicOn ? 'SYNTH ON' : 'SYNTH OFF'}</span>
+          <button type="button" className="hud-btn" onClick={toggleMusic} title="Toggle radio music">
+            <span>{musicOn ? 'RADIO ON' : 'RADIO OFF'}</span>
           </button>
           <button
             type="button"
@@ -184,6 +207,7 @@ export function HUD() {
           <span><kbd>SPACE</kbd> SMART TOSS</span>
           <span><kbd>Q</kbd>/<kbd>E</kbd> LEFT/RIGHT</span>
           <span><kbd>SHIFT</kbd> NITRO</span>
+          <span><kbd>R</kbd> RADIO</span>
           <span><kbd>H</kbd> HORN</span>
         </div>
       )}

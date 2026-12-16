@@ -128,7 +128,24 @@ html, body, #root {
   font-weight: 700; min-width: 56px; text-align: right; font-variant-numeric: tabular-nums;
 }
 
-.hud-actions-row { display: flex; gap: 6px; margin-top: 10px; }
+.hud-radio-bar {
+  width: 100%; display: flex; align-items: center; gap: 8px; margin-top: 9px;
+  background: rgba(14, 8, 28, 0.88); border: 1px solid rgba(34, 230, 255, 0.4);
+  border-radius: 7px; padding: 6px 8px; cursor: pointer; text-align: left;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.hud-radio-bar:hover { background: rgba(34, 20, 62, 0.95); }
+.hud-radio-icon { display: inline-flex; flex-shrink: 0; }
+.hud-radio-info { display: flex; flex-direction: column; flex: 1; line-height: 1.15; }
+.hud-radio-info b { font-family: var(--font-display); font-size: 10.5px; letter-spacing: 0.08em; }
+.hud-radio-info small { font-size: 9.5px; color: #cbb8e6; letter-spacing: 0.06em; }
+.hud-radio-key {
+  font-family: var(--font-display); font-size: 9.5px; font-weight: 800;
+  background: rgba(255, 255, 255, 0.1); color: #f6effc;
+  border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 4px; padding: 2px 6px;
+}
+
+.hud-actions-row { display: flex; gap: 6px; margin-top: 8px; }
 .hud-btn {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   font-family: var(--font-ui); font-size: 11px; font-weight: 700; letter-spacing: 0.06em;

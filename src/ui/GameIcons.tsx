@@ -159,3 +159,14 @@ export function AwardIcon({ size = 14, ...props }: IconProps) {
     </svg>
   );
 }
+
+export function RadioIcon({ size = 14, ...props }: IconProps) {
+  return (
+    <svg {...base(size)} {...props}>
+      <rect x="3" y="8" width="18" height="12" rx="2" />
+      <path d="M7 8l9-5" />
+      <circle cx="8.5" cy="14" r="2.2" />
+      <path d="M14 12h4M14 16h4" />
+    </svg>
+  );
+}

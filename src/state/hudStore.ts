@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { ScoreEvent, ShiftPhase } from '../game/world';
 import { SHIFT_DURATION } from '../game/world';
+import { RADIO_STATIONS, sfx, type RadioStation } from '../game/sound';
 
 export interface MinimapTarget {
   id: number;
@@ -39,8 +40,10 @@ export interface HudState {
 interface HudStore extends HudState {
   startRequested: number;
   easySteer: boolean;
+  radioStation: RadioStation;
   requestStartShift: () => void;
   toggleEasySteer: () => void;
+  cycleRadio: () => RadioStation;
   update: (s: HudState) => void;
 }
 
@@ -71,7 +74,13 @@ export const useHudStore = create<HudStore>((set) => ({
   targets: [],
   startRequested: 0,
   easySteer: true,
+  radioStation: RADIO_STATIONS[0],
   requestStartShift: () => set((s) => ({ startRequested: s.startRequested + 1 })),
   toggleEasySteer: () => set((s) => ({ easySteer: !s.easySteer })),
+  cycleRadio: () => {
+    const next = sfx.nextStation();
+    set({ radioStation: next });
+    return next;
+  },
   update: (s) => set(s),
 }));
