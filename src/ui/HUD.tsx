@@ -123,6 +123,18 @@ export function HUD() {
           </span>
         </div>
 
+        <div className={`hud-cargo-row ${hud.cargo === 0 ? 'hud-cargo-empty' : hud.cargo <= 2 ? 'hud-cargo-low' : ''}`}>
+          <span className="hud-cargo-label">
+            <CrateIcon size={13} /> {hud.cargo === 0 ? 'EMPTY! GO TO DEPOT' : 'CARGO'}
+          </span>
+          <div className="cargo-pips">
+            {Array.from({ length: hud.maxCargo }).map((_, i) => (
+              <span key={i} className={`cargo-pip ${i < hud.cargo ? 'cargo-pip-full' : ''}`} />
+            ))}
+          </div>
+          <span className="hud-cargo-count">{hud.cargo}/{hud.maxCargo}</span>
+        </div>
+
         <div className="hud-boost-row">
           <span className="hud-mini-label">
             <BoltIcon size={13} /> NITRO
@@ -294,7 +306,9 @@ export function HUD() {
       {hud.phase === 'finished' && (
         <div className="arcade-modal-backdrop">
           <div className="arcade-modal doodle-finish-card">
-            <div className="vice-eyebrow">SHIFT COMPLETE</div>
+            <div className={`vice-eyebrow ${hud.endReason === 'dog' ? 'eyebrow-danger' : ''}`}>
+              {hud.endReason === 'dog' ? 'CAUGHT BY THE WATCHDOG!' : 'SHIFT COMPLETE'}
+            </div>
 
             <div className="doodle-hero">
               <div className="doodle-grade" style={{ color: grade.color, borderColor: grade.color }}>

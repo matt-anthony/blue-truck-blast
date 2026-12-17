@@ -14,6 +14,8 @@ export function Minimap() {
   const playerZ = useHudStore((s) => s.playerZ);
   const playerHeading = useHudStore((s) => s.playerHeading);
   const targets = useHudStore((s) => s.targets);
+  const depot = useHudStore((s) => s.depot);
+  const dogs = useHudStore((s) => s.dogs);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -68,6 +70,30 @@ export function Minimap() {
       }
     }
 
+    // Draw Fresh Delivery Warehouse Depot (green square)
+    if (depot) {
+      const dx = toScreenX(depot.x);
+      const dy = toScreenY(depot.z);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(dx - 5, dy - 5, 10, 10);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeRect(dx - 5, dy - 5, 10, 10);
+    }
+
+    // Draw Watchdogs (red danger dots)
+    for (const dog of dogs) {
+      const gx = toScreenX(dog.x);
+      const gy = toScreenY(dog.z);
+      ctx.beginPath();
+      ctx.arc(gx, gy, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#ef4444';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#fde047';
+      ctx.stroke();
+    }
+
     // Draw active delivery targets
     for (const t of targets) {
       const tx = toScreenX(t.x);
@@ -103,7 +129,7 @@ export function Minimap() {
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
     ctx.restore();
-  }, [map, playerX, playerZ, playerHeading, targets]);
+  }, [map, playerX, playerZ, playerHeading, targets, depot, dogs]);
 
   return (
     <div className="minimap-wrap">
@@ -112,7 +138,7 @@ export function Minimap() {
           <RadarIcon size={13} /> VICE RADAR
         </span>
         <span className="minimap-legend">
-          <i className="dot-std" /> STD <i className="dot-vip" /> VIP
+          <i className="dot-depot" /> DEPOT <i className="dot-dog" /> DOG
         </span>
       </div>
       <canvas ref={canvasRef} width={RADAR_W} height={RADAR_H} className="minimap-canvas" />

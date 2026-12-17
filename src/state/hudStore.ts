@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { ScoreEvent, ShiftPhase } from '../game/world';
-import { SHIFT_DURATION } from '../game/world';
+import { MAX_CARGO, SHIFT_DURATION } from '../game/world';
 import { RADIO_STATIONS, sfx, type RadioStation } from '../game/sound';
 
 export interface MinimapTarget {
@@ -10,9 +10,17 @@ export interface MinimapTarget {
   vip: boolean;
 }
 
+export interface MinimapPoint {
+  x: number;
+  z: number;
+}
+
 export interface HudState {
   phase: ShiftPhase;
+  endReason: 'time' | 'dog';
   timeLeft: number;
+  cargo: number;
+  maxCargo: number;
   health: number;
   weapon: string | null;
   ammo: number;
@@ -35,6 +43,8 @@ export interface HudState {
   playerZ: number;
   playerHeading: number;
   targets: MinimapTarget[];
+  depot: MinimapPoint | null;
+  dogs: MinimapPoint[];
 }
 
 interface HudStore extends HudState {
@@ -49,7 +59,10 @@ interface HudStore extends HudState {
 
 export const useHudStore = create<HudStore>((set) => ({
   phase: 'ready',
+  endReason: 'time',
   timeLeft: SHIFT_DURATION,
+  cargo: MAX_CARGO,
+  maxCargo: MAX_CARGO,
   health: 100,
   weapon: null,
   ammo: 0,
@@ -72,6 +85,8 @@ export const useHudStore = create<HudStore>((set) => ({
   playerZ: 52,
   playerHeading: 0,
   targets: [],
+  depot: null,
+  dogs: [],
   startRequested: 0,
   easySteer: true,
   radioStation: RADIO_STATIONS[0],

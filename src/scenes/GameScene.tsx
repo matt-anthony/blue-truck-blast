@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../state/store';
-import { World } from '../game/world';
+import { World, MAX_CARGO } from '../game/world';
 import { expandNeighborhoodIfNeeded } from '../game/neighborhoodGen';
 import { isDown, consumePress, clearFramePresses } from '../game/input';
 import { CAMERA } from '../config/constants';
@@ -47,6 +47,7 @@ export function GameScene() {
   const playerRef = useRef<THREE.Group>(null);
   const vehicleRefs = useRef(new Map<number, THREE.Group>());
   const propRefs = useRef(new Map<number, THREE.Group>());
+  const dogRefs = useRef(new Map<number, THREE.Group>());
   const pedRefs = useRef(new Map<number, THREE.Group>());
   const bagRefs = useRef(new Map<number, THREE.Group>());
   const beaconRefs = useRef(new Map<number, THREE.Mesh>());
@@ -147,6 +148,23 @@ export function GameScene() {
       }
     }
 
+    // Sync animated Watchdogs (bounding legs + wagging tail!)
+    for (const dog of world.dogs) {
+      const g = dogRefs.current.get(dog.id);
+      if (g) {
+        const bounce = dog.chasing ? Math.abs(Math.sin(dog.runCycle)) * 0.24 : 0;
+        g.position.set(dog.x, bounce, dog.z);
+        g.rotation.y = dog.heading;
+        const fLegs = g.getObjectByName('frontLegs');
+        const bLegs = g.getObjectByName('backLegs');
+        const tail = g.getObjectByName('tail');
+        const stride = dog.chasing ? Math.sin(dog.runCycle) * 0.85 : Math.sin(dog.runCycle) * 0.35;
+        if (fLegs) fLegs.rotation.x = stride;
+        if (bLegs) bLegs.rotation.x = -stride;
+        if (tail) tail.rotation.z = Math.sin(clockRef.current * (dog.chasing ? 18 : 7) + dog.id) * 0.45;
+      }
+    }
+
     // Sync pedestrians
     for (const ped of world.peds) {
       const g = pedRefs.current.get(ped.id);
@@ -174,24 +192,38 @@ export function GameScene() {
       }
     }
 
-    // Point floating GPS arrow above truck toward nearest delivery target
+    // Point floating GPS arrow toward Depot when low/empty on cargo, otherwise nearest delivery target
     if (arrowRef.current) {
-      if (world.phase === 'playing' && world.targets.length > 0) {
-        let nearest = world.targets[0];
-        let bestD2 = Infinity;
-        for (const t of world.targets) {
-          const dx = t.x - p.x;
-          const dz = t.z - p.z;
-          const d2 = dx * dx + dz * dz;
-          if (d2 < bestD2) {
-            bestD2 = d2;
-            nearest = t;
+      if (world.phase === 'playing') {
+        let destX: number | null = null;
+        let destZ: number | null = null;
+        if (world.cargo === 0 && world.depot) {
+          destX = world.depot.x;
+          destZ = world.depot.z;
+        } else if (world.targets.length > 0) {
+          let nearest = world.targets[0];
+          let bestD2 = Infinity;
+          for (const t of world.targets) {
+            const dx = t.x - p.x;
+            const dz = t.z - p.z;
+            const d2 = dx * dx + dz * dz;
+            if (d2 < bestD2) {
+              bestD2 = d2;
+              nearest = t;
+            }
           }
+          destX = nearest.x;
+          destZ = nearest.z;
         }
-        const angle = Math.atan2(nearest.x - p.x, nearest.z - p.z);
-        arrowRef.current.visible = bestD2 > 20;
-        arrowRef.current.position.set(p.x + Math.sin(angle) * 3.8, 3.3, p.z + Math.cos(angle) * 3.8);
-        arrowRef.current.rotation.y = angle;
+        if (destX !== null && destZ !== null) {
+          const d2 = (destX - p.x) ** 2 + (destZ - p.z) ** 2;
+          const angle = Math.atan2(destX - p.x, destZ - p.z);
+          arrowRef.current.visible = d2 > 20;
+          arrowRef.current.position.set(p.x + Math.sin(angle) * 3.8, 3.3, p.z + Math.cos(angle) * 3.8);
+          arrowRef.current.rotation.y = angle;
+        } else {
+          arrowRef.current.visible = false;
+        }
       } else {
         arrowRef.current.visible = false;
       }
@@ -226,7 +258,10 @@ export function GameScene() {
       setTick((t) => t + 1);
       useHudStore.getState().update({
         phase: world.phase,
+        endReason: world.endReason,
         timeLeft: world.timeLeft,
+        cargo: world.cargo,
+        maxCargo: MAX_CARGO,
         health: p.health,
         weapon: p.weaponId,
         ammo: p.ammo,
@@ -251,6 +286,8 @@ export function GameScene() {
         playerZ: p.z,
         playerHeading: p.heading,
         targets: world.targets.map((t) => ({ id: t.id, x: t.x, z: t.z, vip: t.vip })),
+        depot: world.depot ? { x: world.depot.x, z: world.depot.z } : null,
+        dogs: world.dogs.map((d) => ({ x: d.x, z: d.z })),
       });
     }
   });
@@ -270,13 +307,58 @@ export function GameScene() {
       {/* Player on foot */}
       <AssetInstance preset={presets['player']} ref={playerRef} />
 
-      {/* Floating GPS directional arrow toward nearest delivery stop */}
+      {/* Floating GPS directional arrow (turns green when directing back to Depot!) */}
       <group ref={arrowRef} visible={false}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <coneGeometry args={[0.65, 1.5, 4]} />
-          <meshStandardMaterial color="#22e6ff" emissive="#ff4fa3" emissiveIntensity={0.85} />
+          <meshStandardMaterial
+            color={world.cargo === 0 ? '#4ade80' : '#22e6ff'}
+            emissive={world.cargo === 0 ? '#22c55e' : '#ff4fa3'}
+            emissiveIntensity={0.85}
+          />
         </mesh>
       </group>
+
+      {/* Fresh Delivery Warehouse Loading / Restock Zone */}
+      {world.depot && (
+        <group position={[world.depot.x, 0.1, world.depot.z]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[3.4, 4.1, 32]} />
+            <meshBasicMaterial color="#4ade80" transparent opacity={world.cargo < MAX_CARGO ? 0.92 : 0.45} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
+            <circleGeometry args={[3.4, 32]} />
+            <meshBasicMaterial color="#22c55e" transparent opacity={world.cargo === 0 ? 0.34 : 0.14} side={THREE.DoubleSide} />
+          </mesh>
+          {world.cargo <= 2 && (
+            <mesh position={[0, 4.5, 0]}>
+              <cylinderGeometry args={[0.3, 1.6, 9, 12, 1, true]} />
+              <meshBasicMaterial color="#4ade80" transparent opacity={0.22} side={THREE.DoubleSide} depthWrite={false} />
+            </mesh>
+          )}
+        </group>
+      )}
+
+      {/* Neighborhood Watchdogs */}
+      {world.dogs.map((dog) => (
+        <group key={dog.id}>
+          <AssetInstance
+            preset={presets['dog']}
+            position={[dog.x, 0, dog.z]}
+            rotationY={dog.heading}
+            ref={(g) => {
+              if (g) dogRefs.current.set(dog.id, g);
+              else dogRefs.current.delete(dog.id);
+            }}
+          />
+          {dog.chasing && (
+            <mesh position={[dog.x, 0.12, dog.z]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.9, 1.35, 18]} />
+              <meshBasicMaterial color="#ef4444" transparent opacity={0.85} side={THREE.DoubleSide} />
+            </mesh>
+          )}
+        </group>
+      ))}
 
       {/* Active Delivery Targets (Porch Zones + Bullseye Mats + Light Beams) */}
       {world.targets.map((t) => {
@@ -449,9 +531,9 @@ export function GameScene() {
         />
       ))}
 
-      {/* Static map objects (houses, ramps, streetlights, barrels) */}
+      {/* Static map objects (houses, warehouse, ramps, streetlights, barrels) */}
       {map.objects.map((o, i) => {
-        if (o.presetId === 'tree' || o.presetId === 'bush') return null;
+        if (o.presetId === 'tree' || o.presetId === 'bush' || o.presetId === 'dog') return null;
         if (o.presetId === 'barrel') {
           const b = world.barrels.find((b) => Math.abs(b.x - o.position.x) < 0.01 && Math.abs(b.z - o.position.z) < 0.01);
           if (b && !b.alive) return null;

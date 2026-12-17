@@ -130,13 +130,15 @@ function generateBlockObjects(bx: number, bz: number): MapObjectPlacement[] {
   const park = isParkBlock(bx, bz);
   const canal = isCanalColumn(bx);
 
-  // 1. Spawn varied low-poly 3D Miami houses on residential & waterfront canal blocks
+  // 1. Spawn varied low-poly 3D Miami houses (plus the Fresh Delivery Warehouse on starting block 1,1!)
   if (!park) {
     const lots = getBlockLots(bx);
     for (let i = 0; i < lots.length; i++) {
       const [hx, hz, rotY] = lots[i];
+      // Place the Fresh Delivery Warehouse on the NW corner lot of the starting block (1,1) facing North avenue!
+      const isDepotLot = bx === 1 && bz === 1 && i === 0;
       const h = hash2d(bx, bz, 31 + i * 17);
-      const presetId = HOUSE_PRESETS[h % HOUSE_PRESETS.length];
+      const presetId = isDepotLot ? 'warehouse' : HOUSE_PRESETS[h % HOUSE_PRESETS.length];
       objs.push({
         presetId,
         position: {
@@ -280,6 +282,12 @@ export function createResidentialMap(): MapData {
       objects.push(...generateBlockObjects(bx, bz));
     }
   }
+
+  // Test Watchdogs stationed outside 2 houses near the starting neighborhood!
+  objects.push(
+    { presetId: 'dog', position: { x: 22.5 * TILE_SIZE, y: 0, z: 26.5 * TILE_SIZE }, rotationY: 0 },
+    { presetId: 'dog', position: { x: 10.5 * TILE_SIZE, y: 0, z: 17.5 * TILE_SIZE }, rotationY: Math.PI },
+  );
 
   // Spawn Blue Truck right on the central palm-lined avenue
   const spawnX = (BLOCK_SIZE + 1) * TILE_SIZE;

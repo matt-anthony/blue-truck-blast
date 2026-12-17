@@ -249,6 +249,110 @@ function barrel(): THREE.Group {
   return g;
 }
 
+function freshWarehouse(): THREE.Group {
+  // Royal-blue & white Miami Fresh Delivery Distribution Warehouse (fits 2x2 lot, faces +Z)
+  const g = new THREE.Group();
+  const BLUE = '#0057b8';
+  const BRIGHT_BLUE = '#0a7cff';
+  const WHITE = '#f4f8ff';
+
+  // Concrete loading dock apron
+  addPart(g, 7.6, 0.16, 7.6, '#cbd5e1', 0, 0.08, 0);
+  // Main warehouse building
+  addPart(g, 6.8, 3.6, 5.2, WHITE, 0, 1.96, -0.7);
+  // Bold royal-blue Art-Deco fascia band around top
+  addPart(g, 7.0, 0.72, 5.4, BLUE, 0, 3.55, -0.7);
+  // Neon cyan roofline trim
+  addPart(g, 7.08, 0.12, 5.48, '#22e6ff', 0, 3.95, -0.7, true);
+
+  // Rooftop "DEPOT" sign canvas
+  const signCanvas = document.createElement('canvas');
+  signCanvas.width = 256;
+  signCanvas.height = 64;
+  const sctx = signCanvas.getContext('2d');
+  if (sctx) {
+    sctx.fillStyle = BLUE;
+    sctx.fillRect(0, 0, 256, 64);
+    sctx.strokeStyle = '#22e6ff';
+    sctx.lineWidth = 4;
+    sctx.strokeRect(2, 2, 252, 60);
+    sctx.fillStyle = '#ffffff';
+    sctx.font = '900 32px system-ui, sans-serif';
+    sctx.textAlign = 'center';
+    sctx.fillText('FRESH DEPOT', 128, 43);
+  }
+  const signTex = new THREE.CanvasTexture(signCanvas);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.4 });
+  const signBox = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.0, 0.28), [
+    mat(BLUE), mat(BLUE), mat(BLUE), mat(BLUE), signMat, signMat,
+  ]);
+  signBox.position.set(0, 4.45, 1.65);
+  signBox.castShadow = true;
+  g.add(signBox);
+
+  // Two roll-up loading bay doors on front (+Z)
+  for (const bx of [-1.65, 1.65]) {
+    addPart(g, 2.2, 2.2, 0.14, '#334155', bx, 1.25, 1.92);
+    addPart(g, 2.0, 0.14, 0.18, '#64748b', bx, 1.9, 1.94);
+    addPart(g, 2.0, 0.14, 0.18, '#64748b', bx, 1.35, 1.94);
+    addPart(g, 2.0, 0.14, 0.18, '#64748b', bx, 0.8, 1.94);
+    // Loading dock canopy
+    addPart(g, 2.5, 0.16, 1.1, BRIGHT_BLUE, bx, 2.55, 2.4);
+  }
+
+  // Stacked grocery pallets outside loading dock
+  addPart(g, 0.9, 0.18, 0.9, '#b07d4f', -2.8, 0.25, 2.6);
+  addPart(g, 0.72, 0.62, 0.72, '#0a7cff', -2.8, 0.65, 2.6);
+  addPart(g, 0.9, 0.18, 0.9, '#b07d4f', 2.8, 0.25, 2.6);
+  addPart(g, 0.72, 0.62, 0.72, '#22c55e', 2.8, 0.65, 2.6);
+
+  return g;
+}
+
+function watchdog(): THREE.Group {
+  // Chunky low-poly neighborhood watchdog (faces +Z, animated legs + tail!)
+  const g = new THREE.Group();
+  const FUR = '#9a5b32';
+  const DARK = '#4a2812';
+
+  // Body
+  addPart(g, 0.62, 0.52, 1.15, FUR, 0, 0.62, 0);
+  // Bright red collar
+  addPart(g, 0.66, 0.16, 0.2, '#ef4444', 0, 0.74, 0.48);
+  // Head & snout (+Z)
+  addPart(g, 0.56, 0.48, 0.52, FUR, 0, 0.92, 0.68);
+  addPart(g, 0.34, 0.26, 0.34, DARK, 0, 0.82, 1.02);
+  // Floppy dark ears
+  addPart(g, 0.14, 0.32, 0.22, DARK, 0.3, 0.92, 0.64);
+  addPart(g, 0.14, 0.32, 0.22, DARK, -0.3, 0.92, 0.64);
+
+  // Pivoted wagging tail
+  const tail = new THREE.Group();
+  tail.name = 'tail';
+  tail.position.set(0, 0.8, -0.58);
+  const tailMesh = addPart(tail, 0.14, 0.42, 0.14, DARK, 0, 0.18, -0.1);
+  tailMesh.rotation.x = -0.45;
+  g.add(tail);
+
+  // Pivoted front/back legs for bounding run cycle
+  const frontLegs = new THREE.Group();
+  frontLegs.name = 'frontLegs';
+  frontLegs.position.set(0, 0.45, 0.38);
+  addPart(frontLegs, 0.18, 0.48, 0.18, DARK, 0.22, -0.22, 0);
+  addPart(frontLegs, 0.18, 0.48, 0.18, DARK, -0.22, -0.22, 0);
+  g.add(frontLegs);
+
+  const backLegs = new THREE.Group();
+  backLegs.name = 'backLegs';
+  backLegs.position.set(0, 0.45, -0.38);
+  addPart(backLegs, 0.18, 0.48, 0.18, DARK, 0.22, -0.22, 0);
+  addPart(backLegs, 0.18, 0.48, 0.18, DARK, -0.22, -0.22, 0);
+  g.add(backLegs);
+
+  return g;
+}
+
 function stuntRamp(): THREE.Group {
   // Low-poly Miami neon stunt jump ramp (faces +Z, climbs from -Z to +Z)
   const g = new THREE.Group();
@@ -602,6 +706,8 @@ export function createBuiltinModel(key: string): THREE.Group {
     case 'tree': return tree();
     case 'bush': return tropicalBush();
     case 'ramp': return stuntRamp();
+    case 'warehouse': return freshWarehouse();
+    case 'dog': return watchdog();
     case 'streetlight': return streetlight();
     case 'pistol': return pistol();
     default: {

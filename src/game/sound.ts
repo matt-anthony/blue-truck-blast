@@ -358,6 +358,23 @@ class SoundEngine {
     this.playSample('crash', 0.85, 0.94 + Math.random() * 0.12);
   }
 
+  bark() {
+    // Punchy double watchdog bark!
+    this.tone(360, 175, 0.11, 'sawtooth', 0.16, 0);
+    this.tone(410, 190, 0.12, 'sawtooth', 0.16, 0.15);
+  }
+
+  restock() {
+    // Satisfying warehouse reload chime
+    this.tone(440, 554, 0.1, 'triangle', 0.16, 0);
+    this.tone(554, 659, 0.1, 'triangle', 0.16, 0.08);
+    this.tone(659, 880, 0.18, 'sine', 0.18, 0.16);
+  }
+
+  emptyBuzz() {
+    this.tone(155, 120, 0.14, 'square', 0.1, 0);
+  }
+
   countdownBeep(final = false) {
     this.tone(final ? 880 : 660, final ? 880 : 660, final ? 0.25 : 0.09, 'square', 0.1);
   }

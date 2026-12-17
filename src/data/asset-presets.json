@@ -72,6 +72,22 @@
     "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
   },
   {
+    "id": "warehouse",
+    "name": "Fresh Delivery Warehouse",
+    "category": "prop",
+    "modelUrl": "",
+    "builtin": "warehouse",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
+    "id": "dog",
+    "name": "Neighborhood Watchdog",
+    "category": "prop",
+    "modelUrl": "",
+    "builtin": "dog",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
     "id": "streetlight",
     "name": "Traffic Light",
     "category": "prop",

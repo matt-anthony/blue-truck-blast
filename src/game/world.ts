@@ -53,6 +53,23 @@ export interface RampObj {
   rotY: number;
 }
 
+export interface DepotZone {
+  x: number;
+  z: number;
+}
+
+export interface Watchdog {
+  id: number;
+  homeX: number;
+  homeZ: number;
+  x: number;
+  z: number;
+  heading: number;
+  chasing: boolean;
+  runCycle: number;
+  barkCooldown: number;
+}
+
 export interface Ped {
   id: number; x: number; z: number; heading: number;
   alive: boolean; timer: number;
@@ -136,6 +153,7 @@ const EXPLOSION_RADIUS = 5;
 const EXPLOSION_DAMAGE = 80;
 
 export const SHIFT_DURATION = 60;
+export const MAX_CARGO = 8;
 const ACTIVE_TARGET_COUNT = 4;
 const TOSS_COOLDOWN = 0.25;
 const TOSS_SIDE_SPEED = 15.5;
@@ -159,12 +177,16 @@ export class World {
   messes: GroceryMess[] = [];
   props: KnockableProp[] = [];
   ramps: RampObj[] = [];
+  depot: DepotZone | null = null;
+  dogs: Watchdog[] = [];
   events: ScoreEvent[] = [];
   barrels: Barrel[] = [];
   pickups: Pickup[] = [];
 
   phase: ShiftPhase = 'ready';
+  endReason: 'time' | 'dog' = 'time';
   timeLeft = SHIFT_DURATION;
+  cargo = MAX_CARGO;
   score = 0;
   deliveries = 0;
   bullseyes = 0;
@@ -318,6 +340,8 @@ export class World {
     this.messes = [];
     this.props = [];
     this.ramps = [];
+    this.depot = null;
+    this.dogs = [];
     this.events = [];
     this.barrels = [];
     this.pickups = [];
@@ -397,6 +421,24 @@ export class World {
         });
       } else if (o.presetId === 'ramp') {
         this.ramps.push({ x: o.position.x, z: o.position.z, rotY: o.rotationY });
+      } else if (o.presetId === 'warehouse') {
+        // Loading bay sits 7.5 units in front of the warehouse (along its facing direction)
+        this.depot = {
+          x: o.position.x + Math.sin(o.rotationY) * 7.5,
+          z: o.position.z + Math.cos(o.rotationY) * 7.5,
+        };
+      } else if (o.presetId === 'dog') {
+        this.dogs.push({
+          id: this.nextId++,
+          homeX: o.position.x,
+          homeZ: o.position.z,
+          x: o.position.x,
+          z: o.position.z,
+          heading: o.rotationY,
+          chasing: false,
+          runCycle: 0,
+          barkCooldown: 0,
+        });
       } else if (this.weaponConfigs[o.presetId]) {
         this.pickups.push({ id: this.nextId++, x: o.position.x, z: o.position.z, weaponId: o.presetId, taken: false });
       }
@@ -407,7 +449,9 @@ export class World {
 
   startShift() {
     this.phase = 'playing';
+    this.endReason = 'time';
     this.timeLeft = SHIFT_DURATION;
+    this.cargo = MAX_CARGO;
     this.score = 0;
     this.deliveries = 0;
     this.bullseyes = 0;
@@ -513,6 +557,8 @@ export class World {
     this.stepTraffic(dt);
     this.stepVehicleImpulses(dt);
     this.stepKnockableProps(dt);
+    this.stepDepotRestock();
+    this.stepDogs(dt);
     this.stepPeds(dt);
     this.stepBags(dt);
     this.stepCurbsideDeliveries(dt);
@@ -525,6 +571,12 @@ export class World {
   /** Automatically throws a grocery bag toward the nearest glowing porch target! */
   private smartTossGrocery() {
     if (this.tossCooldown > 0) return;
+    if (this.cargo <= 0) {
+      this.tossCooldown = 0.55;
+      this.pushEvent('OUT OF GROCERIES! HIT THE DEPOT!', '#ff4fa3', 0);
+      sfx.emptyBuzz();
+      return;
+    }
     const p = this.player;
     let nearest: DeliveryTarget | null = null;
     let bestD2 = 28 * 28; // within 28 units
@@ -538,6 +590,7 @@ export class World {
 
     if (nearest) {
       this.tossCooldown = TOSS_COOLDOWN;
+      this.cargo -= 1;
       const flightTime = (2 * TOSS_UP_SPEED) / GRAVITY; // ~0.62s
       const dx = nearest.x - p.x;
       const dz = nearest.z - p.z;
@@ -558,6 +611,7 @@ export class World {
       });
       this.bagsThrown += 1;
       sfx.toss();
+      if (this.cargo === 0) this.pushEvent('TRUCK EMPTY! RETURN TO FRESH DEPOT!', '#4ade80', 0);
       return;
     }
 
@@ -567,7 +621,14 @@ export class World {
 
   private tossGrocery(side: 1 | -1) {
     if (this.tossCooldown > 0) return;
+    if (this.cargo <= 0) {
+      this.tossCooldown = 0.55;
+      this.pushEvent('OUT OF GROCERIES! HIT THE DEPOT!', '#ff4fa3', 0);
+      sfx.emptyBuzz();
+      return;
+    }
     this.tossCooldown = TOSS_COOLDOWN;
+    this.cargo -= 1;
 
     const p = this.player;
     const h = p.heading;
@@ -597,6 +658,7 @@ export class World {
     });
     this.bagsThrown += 1;
     sfx.toss();
+    if (this.cargo === 0) this.pushEvent('TRUCK EMPTY! RETURN TO FRESH DEPOT!', '#4ade80', 0);
   }
 
   private completeTarget(target: DeliveryTarget, kind: 'bullseye' | 'good' | 'curbside') {
@@ -723,7 +785,7 @@ export class World {
   }
 
   private stepCurbsideDeliveries(dt: number) {
-    if (this.player.inVehicle === null) return;
+    if (this.player.inVehicle === null || this.cargo <= 0) return;
     const v = this.vehicles.find((vh) => vh.id === this.player.inVehicle);
     if (!v) return;
     const slowEnough = Math.abs(v.state.speed) < 9.5;
@@ -732,10 +794,97 @@ export class World {
       if (slowEnough && d2 <= CURBSIDE_RADIUS * CURBSIDE_RADIUS) {
         t.curbsideProgress = Math.min(1, t.curbsideProgress + dt / CURBSIDE_HOLD_TIME);
         if (t.curbsideProgress >= 1) {
+          this.cargo = Math.max(0, this.cargo - 1);
           this.completeTarget(t, 'curbside');
+          if (this.cargo === 0) this.pushEvent('TRUCK EMPTY! RETURN TO FRESH DEPOT!', '#4ade80', 0);
         }
       } else {
         t.curbsideProgress = Math.max(0, t.curbsideProgress - dt * 2);
+      }
+    }
+  }
+
+  private stepDepotRestock() {
+    if (!this.depot || this.cargo >= MAX_CARGO) return;
+    const d2 = this.dist2(this.player.x, this.player.z, this.depot.x, this.depot.z);
+    if (d2 <= 6.2 * 6.2) {
+      const bonus = this.cargo <= 2 ? 3 : 0;
+      this.cargo = MAX_CARGO;
+      if (bonus > 0) {
+        this.timeLeft = Math.min(SHIFT_DURATION + 30, this.timeLeft + bonus);
+        this.bonusTimeEarned += bonus;
+      }
+      this.pushEvent(`RESTOCKED! ${MAX_CARGO}/${MAX_CARGO} BAGS`, '#4ade80', bonus);
+      this.spawnEffect(this.depot.x, this.depot.z, '#4ade80', 4.0, 0.85);
+      sfx.restock();
+    }
+  }
+
+  private stepDogs(dt: number) {
+    const p = this.player;
+    const inTruck = p.inVehicle !== null;
+    const truckSpeed = inTruck
+      ? Math.abs(this.vehicles.find((vh) => vh.id === p.inVehicle)?.state.speed ?? 0)
+      : 0;
+
+    for (const dog of this.dogs) {
+      dog.barkCooldown = Math.max(0, dog.barkCooldown - dt);
+      const distHomeToPlayer = Math.sqrt(this.dist2(dog.homeX, dog.homeZ, p.x, p.z));
+      const distDogToPlayer = Math.sqrt(this.dist2(dog.x, dog.z, p.x, p.z));
+
+      const alertRadius = inTruck ? 11.5 : 14.5;
+      const leashRadius = 24;
+
+      if (!dog.chasing && distDogToPlayer < alertRadius) {
+        dog.chasing = true;
+        if (dog.barkCooldown <= 0) {
+          dog.barkCooldown = 2.4;
+          sfx.bark();
+          this.pushEvent('WATCHDOG! RUN!', '#ef4444', 0);
+        }
+      } else if (dog.chasing && distHomeToPlayer > leashRadius) {
+        dog.chasing = false;
+      }
+
+      if (dog.chasing) {
+        // Sprint toward the player!
+        const dx = p.x - dog.x;
+        const dz = p.z - dog.z;
+        const dist = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+        dog.heading = Math.atan2(dx, dz);
+        const dogSpeed = 9.2;
+        const nx = dog.x + (dx / dist) * dogSpeed * dt;
+        const nz = dog.z + (dz / dist) * dogSpeed * dt;
+        [dog.x, dog.z] = this.grid.resolveCircle(nx, nz, 0.45, dog.x, dog.z);
+        dog.runCycle += dt * 18;
+
+        if (dog.barkCooldown <= 0 && dist < 9) {
+          dog.barkCooldown = 2.6;
+          sfx.bark();
+        }
+
+        // Catch condition: catches player on foot OR if truck is stopped/crawling!
+        const caughtOnFoot = !inTruck && dist < 1.55;
+        const caughtStoppedTruck = inTruck && truckSpeed < 4.5 && dist < 2.4;
+        if (caughtOnFoot || caughtStoppedTruck) {
+          this.endReason = 'dog';
+          this.phase = 'finished';
+          sfx.updateDriving(0, false, false, 0, false);
+          sfx.bark();
+          sfx.shiftEnd();
+          return;
+        }
+      } else {
+        // Trot back to home yard
+        const dx = dog.homeX - dog.x;
+        const dz = dog.homeZ - dog.z;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist > 0.5) {
+          dog.heading = Math.atan2(dx, dz);
+          dog.x += (dx / dist) * 4.5 * dt;
+          dog.z += (dz / dist) * 4.5 * dt;
+          dog.runCycle += dt * 10;
+        }
       }
     }
   }
