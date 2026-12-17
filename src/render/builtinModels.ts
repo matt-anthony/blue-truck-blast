@@ -177,20 +177,54 @@ function truck(): THREE.Group {
   return g;
 }
 
-function humanoid(shirt: string, pants: string, skin = '#d9a07a'): THREE.Group {
+function humanoid(shirt: string, pants: string, skin = '#d9a07a', capColor?: string): THREE.Group {
   const g = new THREE.Group();
-  g.add(box(0.5, 0.65, 0.3, shirt, 1.05)); // torso
-  g.add(box(0.45, 0.6, 0.28, pants, 0.45)); // legs
+  // Torso
+  g.add(box(0.52, 0.64, 0.3, shirt, 1.06));
+  // Head
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), mat(skin));
-  head.position.y = 1.55;
+  head.position.y = 1.56;
   head.castShadow = true;
   g.add(head);
-  const armL = box(0.13, 0.55, 0.13, shirt, 1.05);
-  armL.position.x = 0.33;
+
+  if (capColor) {
+    // Delivery driver baseball cap
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.195, 0.11, 10), mat(capColor));
+    crown.position.set(0, 1.68, 0);
+    g.add(crown);
+    const brim = box(0.28, 0.04, 0.18, capColor, 1.64);
+    brim.position.z = 0.14;
+    g.add(brim);
+  }
+
+  // Pivoted arms (origin at shoulder y=1.34 for clean walk swing)
+  const armL = new THREE.Group();
+  armL.name = 'armL';
+  armL.position.set(0.33, 1.34, 0);
+  armL.add(box(0.14, 0.54, 0.14, shirt, -0.27));
   g.add(armL);
-  const armR = box(0.13, 0.55, 0.13, shirt, 1.05);
-  armR.position.x = -0.33;
+
+  const armR = new THREE.Group();
+  armR.name = 'armR';
+  armR.position.set(-0.33, 1.34, 0);
+  armR.add(box(0.14, 0.54, 0.14, shirt, -0.27));
   g.add(armR);
+
+  // Pivoted legs (origin at hip y=0.74 for clean walk swing)
+  const legL = new THREE.Group();
+  legL.name = 'legL';
+  legL.position.set(0.12, 0.74, 0);
+  legL.add(box(0.18, 0.62, 0.22, pants, -0.34));
+  legL.add(box(0.19, 0.12, 0.28, '#111827', -0.68));
+  g.add(legL);
+
+  const legR = new THREE.Group();
+  legR.name = 'legR';
+  legR.position.set(-0.12, 0.74, 0);
+  legR.add(box(0.18, 0.62, 0.22, pants, -0.34));
+  legR.add(box(0.19, 0.12, 0.28, '#111827', -0.68));
+  g.add(legR);
+
   return g;
 }
 
@@ -553,7 +587,7 @@ export function createBuiltinModel(key: string): THREE.Group {
     case 'sedan': return car('#ff6b9d', '#ffe4ef');
     case 'police': return car('#f5f3ff', '#2a1c4d', { lightbar: true });
     case 'truck': return truck();
-    case 'player': return humanoid('#d6553b', '#2a3a55');
+    case 'player': return humanoid('#0057b8', '#1e293b', '#d9a07a', '#0057b8');
     case 'pedestrian': return humanoid('#7a8a5a', '#444');
     case 'barrel': return barrel();
     case 'tree': return tree();

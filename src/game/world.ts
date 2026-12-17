@@ -13,6 +13,8 @@ export interface PlayerState {
   weaponId: string | null;
   ammo: number;
   walkSpeed: number;
+  isMoving: boolean;
+  walkCycle: number;
 }
 
 export interface WorldVehicle {
@@ -208,6 +210,8 @@ export class World {
       weaponId: null,
       ammo: 0,
       walkSpeed: PLAYER_WALK_SPEED,
+      isMoving: false,
+      walkCycle: 0,
     };
 
     this.buildCandidateDeliverySpots();
@@ -353,6 +357,8 @@ export class World {
         weaponId: null,
         ammo: 0,
         walkSpeed: PLAYER_WALK_SPEED,
+        isMoving: false,
+        walkCycle: 0,
       };
     } else {
       this.player = {
@@ -364,6 +370,8 @@ export class World {
         weaponId: null,
         ammo: 0,
         walkSpeed: PLAYER_WALK_SPEED,
+        isMoving: false,
+        walkCycle: 0,
       };
     }
 
@@ -761,13 +769,46 @@ export class World {
 
   private stepOnFoot(input: WorldInput, dt: number) {
     const p = this.player;
-    if (input.steer !== 0) p.heading += input.steer * 3.2 * dt;
-    if (input.forward !== 0) {
-      const speed = p.walkSpeed * input.forward * (input.forward < 0 ? 0.6 : 1);
-      const nx = p.x + Math.sin(p.heading) * speed * dt;
-      const nz = p.z + Math.cos(p.heading) * speed * dt;
-      [p.x, p.z] = this.grid.resolveCircle(nx, nz, PLAYER_RADIUS, p.x, p.z);
+    let moved = false;
+
+    if (input.easySteer) {
+      // Easy screen-directional movement matching Easy Drive mode (+forward = +Z, +steer = +X)
+      const dx = input.steer;
+      const dz = input.forward;
+      const len = Math.hypot(dx, dz);
+      if (len > 0.01) {
+        const ux = dx / len;
+        const uz = dz / len;
+        const targetHeading = Math.atan2(ux, uz);
+        const diff = Math.atan2(
+          Math.sin(targetHeading - p.heading),
+          Math.cos(targetHeading - p.heading),
+        );
+        p.heading += diff * Math.min(1, 14 * dt);
+
+        const speed = p.walkSpeed * (input.boost ? 1.4 : 1);
+        const nx = p.x + ux * speed * dt;
+        const nz = p.z + uz * speed * dt;
+        [p.x, p.z] = this.grid.resolveCircle(nx, nz, PLAYER_RADIUS, p.x, p.z);
+        moved = true;
+      }
+    } else {
+      // Classic tank controls matching Classic Drive mode
+      if (input.steer !== 0) p.heading += input.steer * 3.4 * dt;
+      if (input.forward !== 0) {
+        const speed = p.walkSpeed * input.forward * (input.forward < 0 ? 0.65 : input.boost ? 1.4 : 1);
+        const nx = p.x + Math.sin(p.heading) * speed * dt;
+        const nz = p.z + Math.cos(p.heading) * speed * dt;
+        [p.x, p.z] = this.grid.resolveCircle(nx, nz, PLAYER_RADIUS, p.x, p.z);
+        moved = true;
+      }
     }
+
+    p.isMoving = moved;
+    if (moved) {
+      p.walkCycle += dt * (input.boost ? 14 : 10);
+    }
+
     if (input.fire && p.weaponId && this.fireCooldown === 0 && p.ammo > 0) {
       const w = this.weaponConfigs[p.weaponId];
       this.fireCooldown = 1 / w.fireRate;

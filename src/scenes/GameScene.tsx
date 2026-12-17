@@ -108,12 +108,23 @@ export function GameScene() {
       }
     }
 
-    // Sync player on foot
+    // Sync player on foot + simple walk cycle animation
     const p = world.player;
     if (playerRef.current) {
-      playerRef.current.position.set(p.x, 0, p.z);
+      const swing = p.isMoving ? Math.sin(p.walkCycle) * 0.65 : 0;
+      const bob = p.isMoving ? Math.abs(Math.sin(p.walkCycle)) * 0.08 : 0;
+      playerRef.current.position.set(p.x, bob, p.z);
       playerRef.current.rotation.y = p.heading;
       playerRef.current.visible = p.inVehicle === null;
+
+      const legL = playerRef.current.getObjectByName('legL');
+      const legR = playerRef.current.getObjectByName('legR');
+      const armL = playerRef.current.getObjectByName('armL');
+      const armR = playerRef.current.getObjectByName('armR');
+      if (legL) legL.rotation.x = swing;
+      if (legR) legR.rotation.x = -swing;
+      if (armL) armL.rotation.x = -swing * 0.85;
+      if (armR) armR.rotation.x = swing * 0.85;
     }
 
     // Sync vehicles (including airborne jump height & nose pitch!)
