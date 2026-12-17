@@ -920,16 +920,27 @@ export class World {
       p.z = v.state.z - Math.sin(v.state.heading) * 2.2;
       return;
     }
-    let best: WorldVehicle | null = null;
+    let bestBlueTruck: WorldVehicle | null = null;
     let bestD = ENTER_RANGE * ENTER_RANGE;
+    let nearOtherCar = false;
     for (const v of this.vehicles) {
       if (!v.alive) continue;
       const d = this.dist2(p.x, p.z, v.state.x, v.state.z);
-      if (d < bestD) { bestD = d; best = v; }
+      if (d < ENTER_RANGE * ENTER_RANGE) {
+        if (v.presetId === 'blue_truck' && d < bestD) {
+          bestD = d;
+          bestBlueTruck = v;
+        } else if (v.presetId !== 'blue_truck') {
+          nearOtherCar = true;
+        }
+      }
     }
-    if (best) {
-      p.inVehicle = best.id;
-      best.traffic = false;
+    if (bestBlueTruck) {
+      p.inVehicle = bestBlueTruck.id;
+      bestBlueTruck.traffic = false;
+    } else if (nearOtherCar) {
+      this.pushEvent("THAT'S NOT YOUR BLUE TRUCK!", '#ffad73', 0);
+      sfx.emptyBuzz();
     }
   }
 
