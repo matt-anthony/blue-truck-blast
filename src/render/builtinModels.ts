@@ -177,52 +177,61 @@ function truck(): THREE.Group {
   return g;
 }
 
-function humanoid(shirt: string, pants: string, skin = '#d9a07a', capColor?: string): THREE.Group {
+function humanoid(shirt: string, pants: string, skin = '#f0b892', capColor?: string): THREE.Group {
+  // Chunky GTA-2 top-down proportions so shirt, arms, legs, and stride read clearly from y=26!
   const g = new THREE.Group();
-  // Torso
-  g.add(box(0.52, 0.64, 0.3, shirt, 1.06));
+
+  // Broad torso + shoulders
+  g.add(box(0.84, 0.78, 0.44, shirt, 1.28));
+  if (capColor) {
+    // Crisp white delivery stripe across back/shoulders for instant top-down contrast
+    g.add(box(0.86, 0.14, 0.46, '#e0f2fe', 1.52));
+  }
+
   // Head
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), mat(skin));
-  head.position.y = 1.56;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), mat(skin));
+  head.position.y = 1.9;
   head.castShadow = true;
   g.add(head);
 
   if (capColor) {
-    // Delivery driver baseball cap
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.195, 0.11, 10), mat(capColor));
-    crown.position.set(0, 1.68, 0);
+    // Delivery driver baseball cap (bright blue crown + white visor)
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.26, 0.14, 12), mat(capColor));
+    crown.position.set(0, 2.04, 0);
     g.add(crown);
-    const brim = box(0.28, 0.04, 0.18, capColor, 1.64);
-    brim.position.z = 0.14;
+    const brim = box(0.36, 0.05, 0.24, '#f8fafc', 1.99);
+    brim.position.z = 0.18;
     g.add(brim);
   }
 
-  // Pivoted arms (origin at shoulder y=1.34 for clean walk swing)
+  // Pivoted arms clearly outside the torso so they swing visibly from above
   const armL = new THREE.Group();
   armL.name = 'armL';
-  armL.position.set(0.33, 1.34, 0);
-  armL.add(box(0.14, 0.54, 0.14, shirt, -0.27));
+  armL.position.set(0.55, 1.58, 0);
+  armL.add(box(0.24, 0.56, 0.24, shirt, -0.24));
+  armL.add(box(0.2, 0.22, 0.2, skin, -0.58));
   g.add(armL);
 
   const armR = new THREE.Group();
   armR.name = 'armR';
-  armR.position.set(-0.33, 1.34, 0);
-  armR.add(box(0.14, 0.54, 0.14, shirt, -0.27));
+  armR.position.set(-0.55, 1.58, 0);
+  armR.add(box(0.24, 0.56, 0.24, shirt, -0.24));
+  armR.add(box(0.2, 0.22, 0.2, skin, -0.58));
   g.add(armR);
 
-  // Pivoted legs (origin at hip y=0.74 for clean walk swing)
+  // Pivoted legs with bright sneakers that step clearly out in front & behind during walk cycle
   const legL = new THREE.Group();
   legL.name = 'legL';
-  legL.position.set(0.12, 0.74, 0);
-  legL.add(box(0.18, 0.62, 0.22, pants, -0.34));
-  legL.add(box(0.19, 0.12, 0.28, '#111827', -0.68));
+  legL.position.set(0.22, 0.9, 0);
+  legL.add(box(0.28, 0.72, 0.3, pants, -0.38));
+  legL.add(box(0.3, 0.18, 0.44, '#f8fafc', -0.8));
   g.add(legL);
 
   const legR = new THREE.Group();
   legR.name = 'legR';
-  legR.position.set(-0.12, 0.74, 0);
-  legR.add(box(0.18, 0.62, 0.22, pants, -0.34));
-  legR.add(box(0.19, 0.12, 0.28, '#111827', -0.68));
+  legR.position.set(-0.22, 0.9, 0);
+  legR.add(box(0.28, 0.72, 0.3, pants, -0.38));
+  legR.add(box(0.3, 0.18, 0.44, '#f8fafc', -0.8));
   g.add(legR);
 
   return g;
@@ -587,7 +596,7 @@ export function createBuiltinModel(key: string): THREE.Group {
     case 'sedan': return car('#ff6b9d', '#ffe4ef');
     case 'police': return car('#f5f3ff', '#2a1c4d', { lightbar: true });
     case 'truck': return truck();
-    case 'player': return humanoid('#0057b8', '#1e293b', '#d9a07a', '#0057b8');
+    case 'player': return humanoid('#0a7cff', '#475569', '#f0b892', '#0057b8');
     case 'pedestrian': return humanoid('#7a8a5a', '#444');
     case 'barrel': return barrel();
     case 'tree': return tree();
