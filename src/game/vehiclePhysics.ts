@@ -26,10 +26,11 @@ export function stepVehicle(
   cfg: VehicleConfig,
   grid: CollisionGrid,
   dt: number,
+  airborne = false,
 ): VehicleState {
   let { x, z, heading, speed, lateral } = state;
 
-  const onRoad = grid.isDrivableAt(x, z);
+  const onRoad = airborne || grid.isDrivableAt(x, z);
   const maxFwd = cfg.maxSpeed * (onRoad ? 1 : OFFROAD_FACTOR);
   const maxRev = cfg.maxReverseSpeed * (onRoad ? 1 : OFFROAD_FACTOR);
 
@@ -68,7 +69,7 @@ export function stepVehicle(
   const targetZ = z + (cos * speed - sin * lateral) * dt;
 
   const radius = Math.max(cfg.halfExtents.x, cfg.halfExtents.z) * 0.62;
-  const [rx, rz] = grid.resolveCircle(targetX, targetZ, radius, prevX, prevZ);
+  const [rx, rz] = grid.resolveCircle(targetX, targetZ, radius, prevX, prevZ, airborne);
 
   const blockedX = Math.abs(rx - targetX) > 0.001;
   const blockedZ = Math.abs(rz - targetZ) > 0.001;

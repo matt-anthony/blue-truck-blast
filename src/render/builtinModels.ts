@@ -353,6 +353,42 @@ function watchdog(): THREE.Group {
   return g;
 }
 
+function bridgeRamp(): THREE.Group {
+  // Wide 2-lane broken bridge stunt ramp (climbs toward +Z, spans full 2-tile avenue width!)
+  const g = new THREE.Group();
+  const shape = new THREE.Shape();
+  shape.moveTo(-2.4, 0);
+  shape.lineTo(2.4, 0);
+  shape.lineTo(2.4, 1.55);
+  shape.closePath();
+
+  const extrude = new THREE.ExtrudeGeometry(shape, { depth: 7.2, bevelEnabled: false });
+  extrude.center();
+  const rampMesh = new THREE.Mesh(extrude, mat('#3d3354'));
+  rampMesh.rotation.y = -Math.PI / 2;
+  rampMesh.position.set(0, 0.775, 0);
+  rampMesh.castShadow = true;
+  rampMesh.receiveShadow = true;
+  g.add(rampMesh);
+
+  // Broken concrete jagged lip + neon launch chevrons
+  const slopeAngle = Math.atan2(1.55, 4.8);
+  for (const [zOff, color] of [[-1.1, '#22e6ff'], [0.2, '#ff4fa3'], [1.5, '#ffd166']] as [number, string][]) {
+    const y = 0.75 + (zOff + 2.4) * (1.55 / 4.8) * 0.52;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.09, 0.38), glowMat(color, 0.9));
+    stripe.position.set(0, Math.max(0.25, y), zOff);
+    stripe.rotation.x = -slopeAngle;
+    g.add(stripe);
+  }
+
+  // Flashing amber/orange BRIDGE OUT warning barricades on left & right shoulders
+  for (const sx of [-3.35, 3.35]) {
+    addPart(g, 0.4, 1.15, 0.4, '#f97316', sx, 1.35, 1.9);
+    addPart(g, 0.46, 0.24, 0.46, '#fde047', sx, 2.02, 1.9, true);
+  }
+  return g;
+}
+
 function stuntRamp(): THREE.Group {
   // Low-poly Miami neon stunt jump ramp (faces +Z, climbs from -Z to +Z)
   const g = new THREE.Group();
@@ -706,6 +742,7 @@ export function createBuiltinModel(key: string): THREE.Group {
     case 'tree': return tree();
     case 'bush': return tropicalBush();
     case 'ramp': return stuntRamp();
+    case 'bridge_ramp': return bridgeRamp();
     case 'warehouse': return freshWarehouse();
     case 'dog': return watchdog();
     case 'streetlight': return streetlight();

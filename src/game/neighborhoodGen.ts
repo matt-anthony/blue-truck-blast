@@ -24,6 +24,11 @@ function isCanalColumn(bx: number): boolean {
   return ((bx % 3) + 3) % 3 === 2;
 }
 
+/** Alternating canal crossings (including bz = 1 straight across from spawn!) have the bridge OUT with stunt ramps! */
+function isBrokenBridge(bx: number, bz: number): boolean {
+  return isCanalColumn(bx) && ((bz % 2) + 2) % 2 === 1;
+}
+
 function isParkBlock(bx: number, bz: number): boolean {
   return !isCanalColumn(bx) && !(bx === 1 && bz === 1) && hash2d(bx, bz, 7) % 8 === 0;
 }
@@ -80,7 +85,8 @@ function sampleBlockTile(worldTx: number, worldTz: number): TileTypeId {
 
   // Continuous North-South Miami Canal along lx = 7..8 on canal columns
   if (canal && (lx === 7 || lx === 8)) {
-    return isRoadZ ? 'bridge' : 'water';
+    if (isRoadZ) return isBrokenBridge(bx, bz) ? 'water' : 'bridge';
+    return 'water';
   }
 
   if (isRoadX && isRoadZ) return 'intersection';
@@ -233,9 +239,33 @@ function generateBlockObjects(bx: number, bz: number): MapObjectPlacement[] {
     rotationY: 0,
   });
 
-  // 5. Neon Stunt Jump Ramps on select avenues (for big air & clearing traffic!)
+  // 5. Dual Broken-Bridge Stunt Ramps flanking every "BRIDGE OUT" canal crossing!
+  if (isBrokenBridge(bx, bz)) {
+    // West bank ramp launching East (+X) across the canal gap
+    objs.push({
+      presetId: 'bridge_ramp',
+      position: {
+        x: (baseX + 6.35) * TILE_SIZE,
+        y: 0,
+        z: (baseZ + 1.0) * TILE_SIZE,
+      },
+      rotationY: Math.PI / 2,
+    });
+    // East bank ramp launching West (-X) across the canal gap
+    objs.push({
+      presetId: 'bridge_ramp',
+      position: {
+        x: (baseX + 9.65) * TILE_SIZE,
+        y: 0,
+        z: (baseZ + 1.0) * TILE_SIZE,
+      },
+      rotationY: -Math.PI / 2,
+    });
+  }
+
+  // 6. Neon Stunt Jump Ramps on select avenues (for big air & clearing traffic!)
   const rampHash = hash2d(bx, bz, 505);
-  if (rampHash % 2 === 0 && !(bx === 1 && bz === 1)) {
+  if (!canal && rampHash % 2 === 0 && !(bx === 1 && bz === 1)) {
     // Horizontal street ramp on North avenue (lz = 0.5)
     objs.push({
       presetId: 'ramp',

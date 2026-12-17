@@ -28,6 +28,9 @@ export interface WorldVehicle {
   knockVz: number;
   angVel: number;
   stuntReady: boolean;
+  jumpedWater: boolean;
+  lastSafeX: number;
+  lastSafeZ: number;
   health: number;
   alive: boolean;
   traffic: boolean;
@@ -51,6 +54,7 @@ export interface RampObj {
   x: number;
   z: number;
   rotY: number;
+  wide: boolean;
 }
 
 export interface DepotZone {
@@ -266,8 +270,13 @@ export class World {
           slideVx: 0,
           slideVz: 0,
         });
-      } else if (o.presetId === 'ramp') {
-        this.ramps.push({ x: o.position.x, z: o.position.z, rotY: o.rotationY });
+      } else if (o.presetId === 'ramp' || o.presetId === 'bridge_ramp') {
+        this.ramps.push({
+          x: o.position.x,
+          z: o.position.z,
+          rotY: o.rotationY,
+          wide: o.presetId === 'bridge_ramp',
+        });
       }
     }
     this.pushEvent('NEW NEIGHBORHOOD EXPANDED!', '#22e6ff', 0);
@@ -360,6 +369,9 @@ export class World {
         knockVz: 0,
         angVel: 0,
         stuntReady: false,
+        jumpedWater: false,
+        lastSafeX: v.position.x,
+        lastSafeZ: v.position.z,
         health: 100,
         alive: true,
         traffic: v.traffic ?? false,
@@ -419,8 +431,13 @@ export class World {
           slideVx: 0,
           slideVz: 0,
         });
-      } else if (o.presetId === 'ramp') {
-        this.ramps.push({ x: o.position.x, z: o.position.z, rotY: o.rotationY });
+      } else if (o.presetId === 'ramp' || o.presetId === 'bridge_ramp') {
+        this.ramps.push({
+          x: o.position.x,
+          z: o.position.z,
+          rotY: o.rotationY,
+          wide: o.presetId === 'bridge_ramp',
+        });
       } else if (o.presetId === 'warehouse') {
         // Loading bay sits 7.5 units in front of the warehouse (along its facing direction)
         this.depot = {
@@ -1010,46 +1027,85 @@ export class World {
       : baseCfg;
 
     const prevSpeed = Math.abs(v.state.speed);
+    const isAirborne = v.y > 0.35;
+    if (!isAirborne && !this.grid.isWaterAt(v.state.x, v.state.z)) {
+      v.lastSafeX = v.state.x;
+      v.lastSafeZ = v.state.z;
+    }
+
     v.state = stepVehicle(
       v.state,
       { throttle, steer, handbrake: input.handbrake },
       cfg,
       this.grid,
       dt,
+      isAirborne,
     );
 
     const absSpeed = Math.abs(v.state.speed);
     if (absSpeed > this.topSpeed) this.topSpeed = absSpeed;
 
-    // Check Stunt Jump Ramps!
-    if (v.y <= 0.12 && absSpeed > 9.5) {
+    // Check Stunt Jump Ramps & Broken-Bridge Canal Ramps!
+    if (v.y <= 0.12 && absSpeed > 7.5) {
       for (const ramp of this.ramps) {
-        if (this.dist2(v.state.x, v.state.z, ramp.x, ramp.z) < 2.6 * 2.6) {
-          v.vy = Math.min(13.5, 6.2 + absSpeed * 0.28);
-          v.y = 0.2;
+        const hitR = ramp.wide ? 3.8 : 2.6;
+        if (this.dist2(v.state.x, v.state.z, ramp.x, ramp.z) < hitR * hitR) {
+          if (ramp.wide) {
+            // Broken Bridge Super-Launch across the Miami Canal!
+            v.vy = Math.min(16.5, 11.4 + absSpeed * 0.16);
+            if (v.state.speed > 0) v.state.speed = Math.max(v.state.speed, 19.5);
+          } else {
+            v.vy = Math.min(13.5, 6.2 + absSpeed * 0.28);
+          }
+          v.y = 0.45;
           v.stuntReady = true;
+          v.jumpedWater = false;
           sfx.toss();
           break;
         }
       }
     }
 
-    // Airborne jump arc & landing bonus
+    // Airborne jump arc, mid-air canal tracking & landing bonus / splash recovery
     if (v.y > 0 || v.vy > 0) {
+      if (this.grid.isWaterAt(v.state.x, v.state.z)) {
+        v.jumpedWater = true;
+      }
       v.y += v.vy * dt;
       v.vy -= 26 * dt;
-      v.pitch = Math.max(-0.35, Math.min(0.42, -v.vy * 0.038));
+      v.pitch = Math.max(-0.35, Math.min(0.45, -v.vy * 0.036));
       if (v.y <= 0) {
         v.y = 0;
         v.vy = 0;
         v.pitch = 0;
-        this.cameraShake = Math.max(this.cameraShake, 0.22);
-        if (v.stuntReady) {
+        this.cameraShake = Math.max(this.cameraShake, 0.26);
+
+        if (this.grid.isWaterAt(v.state.x, v.state.z)) {
+          // Fell short into the canal — splash & recover cleanly to the bank!
+          this.spawnEffect(v.state.x, v.state.z, '#22e6ff', 3.4, 0.65);
+          v.state.x = v.lastSafeX;
+          v.state.z = v.lastSafeZ;
+          v.state.speed = 0;
           v.stuntReady = false;
-          this.score += 100;
-          this.pushEvent('STUNT AIR! +100', '#22e6ff', 0);
-          this.spawnEffect(v.state.x, v.state.z, '#22e6ff', 2.8, 0.55);
-          sfx.delivery(this.streak);
+          v.jumpedWater = false;
+          this.pushEvent('SPLASH! HIT THE RAMP FASTER!', '#22e6ff', 0);
+          sfx.splat();
+        } else if (v.stuntReady) {
+          v.stuntReady = false;
+          if (v.jumpedWater) {
+            v.jumpedWater = false;
+            this.score += 300;
+            this.timeLeft = Math.min(SHIFT_DURATION + 30, this.timeLeft + 2);
+            this.bonusTimeEarned += 2;
+            this.pushEvent('CANAL JUMP! +300', '#ffd166', 2);
+            this.spawnEffect(v.state.x, v.state.z, '#ffd166', 3.8, 0.75);
+            sfx.bullseye(this.streak);
+          } else {
+            this.score += 100;
+            this.pushEvent('STUNT AIR! +100', '#22e6ff', 0);
+            this.spawnEffect(v.state.x, v.state.z, '#22e6ff', 2.8, 0.55);
+            sfx.delivery(this.streak);
+          }
         }
       }
     } else {

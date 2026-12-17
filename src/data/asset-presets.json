@@ -72,6 +72,14 @@
     "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
   },
   {
+    "id": "bridge_ramp",
+    "name": "Broken Bridge Jump Ramp",
+    "category": "prop",
+    "modelUrl": "",
+    "builtin": "bridge_ramp",
+    "transform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": { "x": 0, "y": 0, "z": 0 }, "scale": { "x": 1, "y": 1, "z": 1 } }
+  },
+  {
     "id": "warehouse",
     "name": "Fresh Delivery Warehouse",
     "category": "prop",
